@@ -49,31 +49,32 @@ describe('consumer chains', () => {
 					'ticket_type_cte AS (',
 					'  INSERT INTO ticket_types ("type", "idTicket") VALUES ($8, (SELECT "idTicket" FROM ticket_cte)) RETURNING *',
 					'),',
-					'ticket_ref_item_0_cte AS (',
-					'  INSERT INTO tickets_ref ("idIncludedItem", "amount", "idTicket") VALUES ($9, $10, (SELECT "idTicket" FROM ticket_cte)) RETURNING *',
-					'),',
-					'ticket_ref_item_1_cte AS (',
-					'  INSERT INTO tickets_ref ("idIncludedItem", "amount", "idTicket") VALUES ($11, $12, (SELECT "idTicket" FROM ticket_cte)) RETURNING *',
-					'),',
-					'reservation_cte AS (',
-					'  INSERT INTO reservations ("entityId", "entityType", "amount", "status")',
-					'VALUES ($13, $14, $15, $16)',
-					'RETURNING *',
-					'),',
-					'reservation_ref_0_cte AS (',
-					'  INSERT INTO reservations_ref ("idIncludedItem", "amountNet", "idReservation") VALUES ($17, $18, (SELECT "idReservation" FROM reservation_cte)) RETURNING *',
-					'),',
+					// The two updates now stand where they were called, ahead of the later inserts.
 					'item_cte AS (',
 					'  UPDATE items',
-					'SET "status" = $19',
-					'WHERE "idItem" = ANY($20)',
+					'SET "status" = $9',
+					'WHERE "idItem" = ANY($10)',
 					'RETURNING *',
 					'),',
 					'extra_expense_cte AS (',
 					'  UPDATE extra_expenses',
-					'SET "status" = $21',
-					'WHERE "idExpense" = ANY($22)',
+					'SET "status" = $11',
+					'WHERE "idExpense" = ANY($12)',
 					'RETURNING *',
+					'),',
+					'ticket_ref_item_0_cte AS (',
+					'  INSERT INTO tickets_ref ("idIncludedItem", "amount", "idTicket") VALUES ($13, $14, (SELECT "idTicket" FROM ticket_cte)) RETURNING *',
+					'),',
+					'ticket_ref_item_1_cte AS (',
+					'  INSERT INTO tickets_ref ("idIncludedItem", "amount", "idTicket") VALUES ($15, $16, (SELECT "idTicket" FROM ticket_cte)) RETURNING *',
+					'),',
+					'reservation_cte AS (',
+					'  INSERT INTO reservations ("entityId", "entityType", "amount", "status")',
+					'VALUES ($17, $18, $19, $20)',
+					'RETURNING *',
+					'),',
+					'reservation_ref_0_cte AS (',
+					'  INSERT INTO reservations_ref ("idIncludedItem", "amountNet", "idReservation") VALUES ($21, $22, (SELECT "idReservation" FROM reservation_cte)) RETURNING *',
 					')',
 					'SELECT * FROM ticket_cte;',
 				].join('\n')
@@ -87,6 +88,10 @@ describe('consumer chains', () => {
 				'PENDING',
 				0,
 				'WEB',
+				'PENDING',
+				[10, 11],
+				'PENDING',
+				['oth_1'],
 				'item_10',
 				1000,
 				'item_11',
@@ -97,10 +102,6 @@ describe('consumer chains', () => {
 				'PENDING',
 				'item_10',
 				1000,
-				'PENDING',
-				[10, 11],
-				'PENDING',
-				['oth_1'],
 			]);
 		});
 
@@ -235,14 +236,30 @@ describe('consumer chains', () => {
 			expect(queries[0].values).toEqual(['Home', 'Main St', 7]);
 		});
 
-		it('cannot build the conditional step, whose data is empty', () => {
-			// The builder parses the generated INSERT back, and an insert with no column has nothing to parse.
-			expect(() => insertVenue({...venueInput, isBillingVenue: true})).toThrow(
-				'Unable to parse INSERT statement for reference injection'
+		it('builds the conditional step, whose data is empty', () => {
+			// The reference is the only column of the step.
+			const {queries} = insertVenue({...venueInput, isBillingVenue: true});
+
+			expect(queries[0].sqlText).toBe(
+				[
+					'WITH inserted_venue AS (',
+					'  INSERT INTO venues ("name", "street")',
+					'VALUES ($1, $2)',
+					'RETURNING *',
+					'),',
+					'inserted_venue_contact AS (',
+					'  INSERT INTO venues_contacts ("idContact", "idVenue") VALUES ($3, (SELECT "idVenue" FROM inserted_venue)) RETURNING *',
+					'),',
+					'inserted_billing AS (',
+					'  INSERT INTO venues_contacts_billing ("idVenueContact") VALUES ((SELECT "idVenueContact" FROM inserted_venue_contact)) RETURNING *',
+					')',
+					'SELECT * FROM inserted_venue;',
+				].join('\n')
 			);
+			expect(queries[0].values).toEqual(['Home', 'Main St', 7]);
 		});
 
-		it('loses ON CONFLICT on the referenced step', () => {
+		it('keeps ON CONFLICT on the referenced step', () => {
 			const {queries} = insertVenue({
 				...venueInput,
 				isBillingVenue: false,
@@ -257,7 +274,7 @@ describe('consumer chains', () => {
 					'RETURNING "idVenue"',
 					'),',
 					'inserted_venue_contact AS (',
-					'  INSERT INTO venues_contacts ("idContact", "idVenue") VALUES ($3, (SELECT "idVenue" FROM inserted_venue)) RETURNING *',
+					'  INSERT INTO venues_contacts ("idContact", "idVenue") VALUES ($3, (SELECT "idVenue" FROM inserted_venue)) ON CONFLICT ("idVenueContact") DO UPDATE SET "idContact" = EXCLUDED."idContact", "idVenue" = EXCLUDED."idVenue" RETURNING *',
 					')',
 					'SELECT * FROM inserted_venue;',
 				].join('\n')
