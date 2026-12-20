@@ -262,11 +262,34 @@ describe('Table Operations - Basic CRUD Operations', () => {
 			);
 		});
 
-		it('inserts DEFAULT VALUES when the data yields no column', () => {
+		it('inserts DEFAULT VALUES when the data is empty', () => {
 			const insert = visitsDb.insert({allowedColumns: '*', options: {data: {}, returnField: 'id'}});
 
 			expect(insert.query.sqlText).toBe('INSERT INTO visits DEFAULT VALUES\nRETURNING "id";');
 			expect(insert.query.values).toEqual([]);
+		});
+
+		it('throws when the data has keys and none of them yields a column', () => {
+			const noColumn = 'No valid columns provided for insert operation.';
+
+			// A key that is not a column and an undefined value are both dropped.
+			for (const data of [{craetedAt: '2024-01-01'}, {createdAt: undefined}]) {
+				expect(() => visitsDb.insert({allowedColumns: '*', options: {data: data as any}})).toThrow(noColumn);
+			}
+			// A null value is not dropped. From 0.5.0 it writes NULL, so the insert has a column.
+			const withNull = visitsDb.insert({allowedColumns: '*', options: {data: {createdAt: null} as any}});
+			expect(withNull.query.values).toEqual([null]);
+			// A key outside allowedColumns is dropped too.
+			expect(() =>
+				visitsDb.insert({allowedColumns: ['id'], options: {data: {createdAt: '2024-01-01'}}})
+			).toThrow(noColumn);
+		});
+
+		it('keeps inserting lastChangedBy alone, as before, on a table that has the column', () => {
+			const insert = usersTable.insertUser(['name'], {data: {nmae: 'typo'} as any});
+
+			expect(insert.query.sqlText).toBe('INSERT INTO users ("lastChangedBy")\nVALUES ($1)\n;');
+			expect(insert.query.values).toEqual(['SERVER']);
 		});
 	});
 

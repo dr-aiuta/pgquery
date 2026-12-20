@@ -206,6 +206,12 @@ export class DatabaseOperations<T extends Record<string, {type: keyof ColumnType
 				idUser
 			);
 
+		// Empty data asks for a row of defaults. Data whose keys were all dropped is a caller error,
+		// and must not become a row of defaults.
+		if (columnsNamesForInsert.length === 0 && Object.keys(data).length > 0) {
+			throw new QueryInputError('No valid columns provided for insert operation.');
+		}
+
 		const {sqlText, values} = queryBuilder.buildInsertSqlQuery(
 			this.tableName,
 			columnsNamesForInsert,

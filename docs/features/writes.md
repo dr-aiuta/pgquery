@@ -93,7 +93,7 @@ When `data` holds nothing but target and key columns, there is nothing to update
 
 Every column of a composite target is quoted on its own. Since 0.4.7.
 
-An insert whose `data` yields no column becomes `INSERT INTO ... DEFAULT VALUES`. Since 0.4.7.
+An insert with empty `data` becomes `INSERT INTO ... DEFAULT VALUES`. An insert whose `data` has keys, none of which yields a column, throws. Both since 0.4.7.
 
 ## `returnField`
 
@@ -152,7 +152,7 @@ await usersTable
 
 ## Limits and failure modes
 
-- Bad input throws `QueryInputError` when the query is built: a missing `allowedColumns`, a column in `allowedColumns` that the definition lacks, a bad `returnField`, a bad `onConflict` target, an empty `where`, or an update with no column left to write.
+- Bad input throws `QueryInputError` when the query is built: a missing `allowedColumns`, a column in `allowedColumns` that the definition lacks, a bad `returnField`, a bad `onConflict` target, an empty `where`, an insert whose data has keys and yields no column, or an update with no column left to write.
 - Errors from PostgreSQL pass through unchanged, with their `code`. A unique violation has code `23505`.
 - `onConflict: {target}` needs a unique constraint or unique index on exactly those columns. Without one, PostgreSQL rejects the statement with code `42P10`.
 - A `null` for a `NOT NULL` column is rejected by PostgreSQL with code `23502`, even when the column has a default.
