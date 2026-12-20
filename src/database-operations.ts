@@ -308,6 +308,13 @@ export class DatabaseOperations<T extends Record<string, {type: keyof ColumnType
 		const {columnsNamesForInsert, columnValuesForInsert, expressionsForInsert, assignmentsForConflictUpdate} =
 			extractInsertAndUpdateAssignmentParts(data, treatedAllowedColumns, this.schema.columns, keptOnConflict, idUser);
 
+		// Empty data asks for a row of defaults. Data whose keys were all dropped is a caller error,
+		// and must not become a row of defaults. A column with an SQL expression as value counts as a column.
+		const columnCount = columnsNamesForInsert.length + expressionsForInsert.length;
+		if (columnCount === 0 && Object.keys(data).length > 0) {
+			throw new QueryInputError('No valid columns provided for insert operation.');
+		}
+
 		const {sqlText, values} = buildInsertSqlQuery(
 			this.tableName,
 			columnsNamesForInsert,
@@ -497,8 +504,7 @@ export class DatabaseOperations<T extends Record<string, {type: keyof ColumnType
 			queries,
 			execute: async (): Promise<QueryArrayResult<any>[]> => {
 				// One client runs BEGIN, every statement and COMMIT.
-				const results = await PostgresConnection.transaction(queries);
-				return results as unknown as QueryArrayResult<any>[];
+				return PostgresConnection.transaction(queries);
 			},
 			add: (query: QueryObject): TransactionResult<QueryArrayResult<any>[]> => {
 				queries.push(query);

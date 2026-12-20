@@ -175,7 +175,7 @@ A reference is `{from, field, to}`. `from` is the name of an earlier step. `fiel
 - The referenced column is always written. It needs no entry in `allowedColumns`, and a value for it in `data` is ignored.
 - `to` must be a column of the table definition.
 - Since 0.5.1 a referenced insert keeps its `ON CONFLICT` clause, so the step can upsert. Before, the clause was dropped.
-- Since 0.5.1 a referenced step may have empty `data`. The reference is then its only column.
+- A referenced step may have empty `data`. The reference is then its only column. An insert allows it since 0.4.7, an update since 0.5.1.
 
 ```typescript
 .insertWithReference(

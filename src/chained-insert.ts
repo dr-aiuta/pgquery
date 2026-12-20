@@ -303,8 +303,7 @@ export class ChainedInsertBuilder {
 			queries: [combinedQuery],
 			execute: async (): Promise<QueryArrayResult<any>[]> => {
 				// One client runs BEGIN, the statement and COMMIT.
-				const results = await PostgresConnection.transaction([combinedQuery]);
-				return results as unknown as QueryArrayResult<any>[];
+				return PostgresConnection.transaction([combinedQuery]);
 			},
 		};
 	}
@@ -350,6 +349,26 @@ export class ChainedInsertBuilder {
 		return {data: {...rest, [to]: value} as WriteData<T>, allowedColumns: columns};
 	}
 
+	/**
+	 * The reference always gives a referenced insert a column. The step's own data must still yield
+	 * one when it has keys, as in a plain insert. Building the insert without the reference runs that check.
+	 */
+	private requireOwnColumn<T extends Record<string, {type: any}>>(
+		table: DatabaseOperations<T>,
+		data: WriteData<T>,
+		reference: StepReference<T> | null,
+		options: InsertStepOptions<T>
+	): void {
+		if (!reference) {
+			return;
+		}
+		const own: Record<string, unknown> = {...data};
+		delete own[reference.to as string];
+		if (Object.keys(own).length > 0) {
+			table.insert({allowedColumns: options?.allowedColumns, options: {data: own as WriteData<T>}});
+		}
+	}
+
 	private addInsert<T extends Record<string, {type: any}>>(
 		cteName: string,
 		table: StepTable<T>,
@@ -360,6 +379,7 @@ export class ChainedInsertBuilder {
 		const name = plainName(cteName, 'step name');
 		const operations = operationsOf<T>(table);
 		const step = this.withReference(operations, data, reference, options?.allowedColumns);
+		this.requireOwnColumn(operations, data, reference, options);
 
 		const insertQuery = operations.insert(
 			{
