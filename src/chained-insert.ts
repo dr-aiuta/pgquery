@@ -57,18 +57,18 @@ export interface TableRegistry {
  * @example
  * ```typescript
  * const result = new ChainedInsertBuilder()
- *   .insert('inserted_place', placesTable, placeData, {allowedColumns: ['name', 'street'], returnField: '*'})
- *   .insertWithReference('inserted_place_contact', placesContactsTable,
+ *   .insert('inserted_venue', venuesTable, venueData, {allowedColumns: ['name', 'street'], returnField: '*'})
+ *   .insertWithReference('inserted_venue_contact', venuesContactsTable,
  *     {idContact},
- *     {from: 'inserted_place', field: 'idPlace', to: 'idPlace'},
+ *     {from: 'inserted_venue', field: 'idVenue', to: 'idVenue'},
  *     {allowedColumns: ['idContact']}
  *   )
- *   .insertWithReferenceIf(isBillingPlace, 'inserted_billing', billingTable,
+ *   .insertWithReferenceIf(isBillingVenue, 'inserted_billing', billingTable,
  *     {},
- *     {from: 'inserted_place_contact', field: 'idPlaceContact', to: 'idPlaceContact'},
+ *     {from: 'inserted_venue_contact', field: 'idVenueContact', to: 'idVenueContact'},
  *     {allowedColumns: []}
  *   )
- *   .selectFrom('inserted_place')
+ *   .selectFrom('inserted_venue')
  *   .build();
  * ```
  */

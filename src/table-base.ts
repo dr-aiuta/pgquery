@@ -83,18 +83,18 @@ export class RelatedTablesRegistry {
  *
  * @example
  * ```typescript
- * class PlacesTable extends TableBase<PlacesSchema> {
+ * class VenuesTable extends TableBase<VenuesSchema> {
  *   constructor() {
- *     super(placesTable);
- *     this.registerRelatedTable('places_contacts', {tableDefinition: placesContactsTable});
+ *     super(venuesTable);
+ *     this.registerRelatedTable('venues_contacts', {tableDefinition: venuesContactsTable});
  *   }
  *
- *   public insertPlaceWithContact(data: PlacesData, idContact: number) {
+ *   public insertVenueWithContact(data: VenuesData, idContact: number) {
  *     return this.createChainedInsert()
- *       .insert('place', this, data, {allowedColumns: ['name', 'street']})
- *       .insertIntoTableWithReference('place_contact', 'places_contacts', {idContact},
- *         {from: 'place', field: 'idPlace', to: 'idPlace'}, {allowedColumns: ['idContact']})
- *       .selectFrom('place')
+ *       .insert('venue', this, data, {allowedColumns: ['name', 'street']})
+ *       .insertIntoTableWithReference('venue_contact', 'venues_contacts', {idContact},
+ *         {from: 'venue', field: 'idVenue', to: 'idVenue'}, {allowedColumns: ['idContact']})
+ *       .selectFrom('venue')
  *       .build();
  *   }
  * }
