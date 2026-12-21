@@ -259,27 +259,27 @@ const result = await mixedResult.execute();
 ```typescript
 // Update multiple related tables in a transaction
 const result = createChainedInsert()
-	.update('charge_update', chargesDb, {status: 'COMPLETED', amount: 1500}, {idCharge: chargeId}, {returnField: '*'})
-	.updateTable('deal_update', 'dealsTable', {status: 'COMPLETED'}, {idDeal: dealId}, {returnField: '*'})
+	.update('ticket_update', ticketsDb, {status: 'COMPLETED', amount: 1500}, {idTicket: ticketId}, {returnField: '*'})
+	.updateTable('item_update', 'itemsTable', {status: 'COMPLETED'}, {idItem: itemId}, {returnField: '*'})
 	.updateTable(
 		'expense_update',
-		'otherExpensesTable',
+		'extraExpensesTable',
 		{status: 'COMPLETED'},
 		{idExpense: expenseId},
 		{returnField: '*'}
 	)
-	.selectFrom('charge_update')
+	.selectFrom('ticket_update')
 	.build();
 
 // Conditional updates based on business logic
-const shouldUpdateDeal = dealStatus === 'PENDING';
+const shouldUpdateItem = itemStatus === 'PENDING';
 const shouldUpdateExpense = expenseAmount > 0;
 
 const conditionalResult = createChainedInsert()
-	.insert('new_charge', chargesDb, chargeData, {returnField: '*'})
-	.updateIf(shouldUpdateDeal, 'deal_update', dealsDb, {status: 'ACTIVE'}, {idDeal: dealId})
+	.insert('new_ticket', ticketsDb, ticketData, {returnField: '*'})
+	.updateIf(shouldUpdateItem, 'item_update', itemsDb, {status: 'ACTIVE'}, {idItem: itemId})
 	.updateIf(shouldUpdateExpense, 'expense_update', expensesDb, {amount: newAmount}, {idExpense: expenseId})
-	.selectFrom('new_charge')
+	.selectFrom('new_ticket')
 	.build();
 
 // Update with references from previous operations
@@ -314,56 +314,56 @@ const referenceResult = createChainedInsert()
 Simplify complex table relationships with built-in registry:
 
 ```typescript
-class PlacesTable extends EnhancedTableBase<PlacesSchema> {
+class VenuesTable extends EnhancedTableBase<VenuesSchema> {
 	constructor() {
-		super(placesTable);
+		super(venuesTable);
 
 		// Register related tables
-		this.registerRelatedTable('places_contacts', {tableDefinition: placesContactsTable});
-		this.registerRelatedTable('places_contacts_billing', {tableDefinition: placesContactsBillingTable});
+		this.registerRelatedTable('venues_contacts', {tableDefinition: venuesContactsTable});
+		this.registerRelatedTable('venues_contacts_billing', {tableDefinition: venuesContactsBillingTable});
 	}
 
-	insertPlaceWithRelations(data: PlacesData, idContact: number, isBilling = false) {
+	insertVenueWithRelations(data: VenuesData, idContact: number, isBilling = false) {
 		return this.createChainedInsert()
-			.insert('place', this.db, data)
+			.insert('venue', this.db, data)
 			.insertWithReference(
-				'place_contact',
-				'places_contacts',
+				'venue_contact',
+				'venues_contacts',
 				{idContact},
 				{
-					from: 'place',
-					field: 'idPlace',
-					to: 'idPlace',
+					from: 'venue',
+					field: 'idVenue',
+					to: 'idVenue',
 				}
 			)
 			.insertWithReferenceIf(
 				isBilling,
 				'billing',
-				'places_contacts_billing',
+				'venues_contacts_billing',
 				{},
 				{
-					from: 'place_contact',
-					field: 'idPlaceContact',
-					to: 'idPlaceContact',
+					from: 'venue_contact',
+					field: 'idVenueContact',
+					to: 'idVenueContact',
 				}
 			)
-			.selectFrom('place')
+			.selectFrom('venue')
 			.build();
 	}
 
 	// Update operations with registered tables
-	updatePlaceAndContacts(placeId: number, placeData: Partial<PlacesData>, contactData?: any) {
+	updateVenueAndContacts(venueId: number, venueData: Partial<VenuesData>, contactData?: any) {
 		return this.createChainedInsert()
-			.update('updated_place', this.db, placeData, {idPlace: placeId}, {returnField: '*'})
+			.update('updated_venue', this.db, venueData, {idVenue: venueId}, {returnField: '*'})
 			.updateTableIf(
 				!!contactData,
 				'updated_contact',
-				'places_contacts',
+				'venues_contacts',
 				contactData || {},
-				{idPlace: placeId},
+				{idVenue: venueId},
 				{returnField: '*'}
 			)
-			.selectFrom('updated_place')
+			.selectFrom('updated_venue')
 			.build();
 	}
 }

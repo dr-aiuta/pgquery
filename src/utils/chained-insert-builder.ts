@@ -13,16 +13,16 @@ import {executeTransactionQuery} from './query-executor';
  * @example
  * ```typescript
  * const result = new ChainedInsertBuilder()
- *   .insert('inserted_place', placesDb, placeData, {returnField: '*'})
- *   .insertWithReference('inserted_place_contact', placesContactsDb,
+ *   .insert('inserted_venue', venuesDb, venueData, {returnField: '*'})
+ *   .insertWithReference('inserted_venue_contact', venuesContactsDb,
  *     {idContact},
- *     {from: 'inserted_place', field: 'idPlace', to: 'idPlace'}
+ *     {from: 'inserted_venue', field: 'idVenue', to: 'idVenue'}
  *   )
- *   .insertWithReferenceIf(isBillingPlace, 'inserted_billing', billingDb,
+ *   .insertWithReferenceIf(isBillingVenue, 'inserted_billing', billingDb,
  *     {},
- *     {from: 'inserted_place_contact', field: 'idPlaceContact', to: 'idPlaceContact'}
+ *     {from: 'inserted_venue_contact', field: 'idVenueContact', to: 'idVenueContact'}
  *   )
- *   .selectFrom('inserted_place')
+ *   .selectFrom('inserted_venue')
  *   .build();
  * ```
  */
