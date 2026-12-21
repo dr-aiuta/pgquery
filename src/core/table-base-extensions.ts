@@ -54,23 +54,23 @@ export class RelatedTablesRegistry {
  *
  * @example
  * ```typescript
- * class PlacesTable extends EnhancedTableBase<PlacesSchema> {
+ * class VenuesTable extends EnhancedTableBase<VenuesSchema> {
  *   constructor() {
- *     super(placesTable);
+ *     super(venuesTable);
  *
  *     // Register related tables
- *     this.registerRelatedTable('places_contacts', {tableDefinition: placesContactsTable});
- *     this.registerRelatedTable('places_contacts_billing', {tableDefinition: placesContactsBillingTable});
+ *     this.registerRelatedTable('venues_contacts', {tableDefinition: venuesContactsTable});
+ *     this.registerRelatedTable('venues_contacts_billing', {tableDefinition: venuesContactsBillingTable});
  *   }
  *
- *   public insertPlaceWithRelations(data: PlacesData, idContact: number, isBilling = false) {
+ *   public insertVenueWithRelations(data: VenuesData, idContact: number, isBilling = false) {
  *     return this.createChainedInsert()
- *       .insert('place', this.db, data)
- *       .insertWithReference('place_contact', 'places_contacts', {idContact},
- *         {from: 'place', field: 'idPlace', to: 'idPlace'})
- *       .insertWithReferenceIf(isBilling, 'billing', 'places_contacts_billing', {},
- *         {from: 'place_contact', field: 'idPlaceContact', to: 'idPlaceContact'})
- *       .selectFrom('place')
+ *       .insert('venue', this.db, data)
+ *       .insertWithReference('venue_contact', 'venues_contacts', {idContact},
+ *         {from: 'venue', field: 'idVenue', to: 'idVenue'})
+ *       .insertWithReferenceIf(isBilling, 'billing', 'venues_contacts_billing', {},
+ *         {from: 'venue_contact', field: 'idVenueContact', to: 'idVenueContact'})
+ *       .selectFrom('venue')
  *       .build();
  *   }
  * }

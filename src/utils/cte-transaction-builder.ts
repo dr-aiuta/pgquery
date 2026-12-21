@@ -40,31 +40,31 @@ export interface CTEInsertConfig<T extends Record<string, {type: any}>> {
  *
  * const {queries, execute} = builder
  *   .insertCTE({
- *     name: 'inserted_place',
- *     table: placesDb,
- *     data: placeData,
+ *     name: 'inserted_venue',
+ *     table: venuesDb,
+ *     data: venueData,
  *     options: { returnField: '*' }
  *   })
  *   .insertCTE({
- *     name: 'inserted_place_contact',
- *     table: placesContactsDb,
+ *     name: 'inserted_venue_contact',
+ *     table: venuesContactsDb,
  *     data: { idContact },
  *     options: {
- *       dependsOn: ['inserted_place'],
- *       useValueFrom: [{ cteName: 'inserted_place', field: 'idPlace', asField: 'idPlace' }]
+ *       dependsOn: ['inserted_venue'],
+ *       useValueFrom: [{ cteName: 'inserted_venue', field: 'idVenue', asField: 'idVenue' }]
  *     }
  *   })
  *   .conditionalInsertCTE({
  *     name: 'inserted_billing',
- *     condition: isBillingPlace,
+ *     condition: isBillingVenue,
  *     table: billingDb,
  *     data: {},
  *     options: {
- *       dependsOn: ['inserted_place_contact'],
- *       useValueFrom: [{ cteName: 'inserted_place_contact', field: 'idPlaceContact', asField: 'idPlaceContact' }]
+ *       dependsOn: ['inserted_venue_contact'],
+ *       useValueFrom: [{ cteName: 'inserted_venue_contact', field: 'idVenueContact', asField: 'idVenueContact' }]
  *     }
  *   })
- *   .finalSelect('inserted_place', '*')
+ *   .finalSelect('inserted_venue', '*')
  *   .build();
  * ```
  */
