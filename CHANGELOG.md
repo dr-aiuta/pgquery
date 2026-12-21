@@ -1,6 +1,6 @@
 # v0.4.7
 
-Safety patch. No API change, and no code change is expected. The upgrade guide names the cases that need one: [docs/upgrading/to-0.4.7.md](docs/upgrading/to-0.4.7.md).
+Safety patch. No breaking API change, and no code change is expected. The upgrade guide names the cases that need one: [docs/upgrading/to-0.4.7.md](docs/upgrading/to-0.4.7.md).
 
 Fixes:
 
@@ -15,7 +15,8 @@ Fixes:
 - `select()` no longer adds `limit` and `offset` to the caller's `allowedColumns` array. A second call with the same array used to throw `Array must contain unique items`.
 - `offset` in a `where` object emits `OFFSET n`. It used to become a filter on a column named `offset`. It takes the same non-negative integer check as `limit`.
 - `selectWithCustomSchema()` keeps `limit` and `offset` when `allowedColumns` is an explicit list.
-- `returnField` must be `'*'`, a column of the table definition, or an array of such columns. Anything else throws. It used to be written into the SQL unchecked.
+- `returnField` must be `'*'`, a column of the table definition, or an array of such columns. Anything else throws. It used to be written into the SQL unchecked. A missing or falsy value still returns nothing.
+- The `QueryParams` type has `limit` and `offset`. A typed `where` literal that holds them no longer needs a cast.
 
 Added:
 
@@ -25,7 +26,7 @@ Added:
 Packaging and tooling:
 
 - The published package holds only `dist/`, `package.json` and `README.md`. Declaration maps are no longer built, because they point to `src/`, which is not published.
-- The publish workflow reads the tag from the environment and pins npm to major version 11.
+- The publish workflow reads the tag from the environment, pins npm to major version 11 and pins its actions to commit SHAs.
 - A CI workflow runs the type check and the tests, with a PostgreSQL service, on every pull request and on every push to `main`.
 - A live test suite runs against PostgreSQL when `PGLIGHTQUERY_TEST_DATABASE_URL` is set.
 

@@ -38,7 +38,7 @@ usersTable.selectUsers(['id', 'name'], {
 
 ```typescript
 const page = usersTable.selectUsers(['id', 'name'], {
-	where: {'id.orderBy': 'ASC', limit: 10, offset: 20} as any,
+	where: {'id.orderBy': 'ASC', limit: 10, offset: 20},
 });
 
 console.log(page.query.sqlText);
@@ -53,7 +53,7 @@ Paging combines with filters:
 
 ```typescript
 usersTable.selectUsers(['id', 'name'], {
-	where: {name: 'Ann', 'id.orderBy': 'ASC', limit: '1', offset: '1'} as any,
+	where: {name: 'Ann', 'id.orderBy': 'ASC', limit: '1', offset: '1'},
 });
 ```
 
@@ -65,7 +65,7 @@ Since 0.4.7 `limit` and `offset` also work in `selectWithCustomSchema` when `all
 // selectUserDetails passes its arguments to selectWithCustomSchema
 const rows = await usersTable
 	.selectUserDetails(['id', 'name'], {
-		where: {'id.orderBy': 'ASC', limit: 2, offset: 1} as any,
+		where: {'id.orderBy': 'ASC', limit: 2, offset: 1},
 	})
 	.execute();
 ```
@@ -84,5 +84,5 @@ const rows = await usersTable
 - A sort direction other than `ASC` or `DESC` throws `Invalid orderBy direction`.
 - `limit` and `offset` are paging keys. A table with a column named `limit` or `offset` cannot filter on that column through `where`.
 - A sort key must name a column from `allowedColumns`. A key outside the list is ignored.
-- `limit` and `offset` are not part of the `QueryParams` type. A TypeScript object literal that holds them needs a cast, as in the examples above. An object that comes from request input needs none.
+- `limit` and `offset` are part of the `QueryParams` type since 0.4.7. Before 0.4.7 a TypeScript object literal that held them needed a cast.
 - Paging without a sort key returns rows in no defined order. Pass a sort key with every paged query.
