@@ -21,9 +21,6 @@ If any of it is already in a file, a commit, a branch or a pull request, stop an
 
 ## Checks
 
-Run both before a commit:
+Before a commit, run every check that CI runs. The steps are in `.github/workflows/ci.yml`. That file is the only list, so this page does not repeat it.
 
-- `npx tsc --noEmit`
-- `npm test`
-
-The suites in `tests/integration/live/` run only when `PGLIGHTQUERY_TEST_DATABASE_URL` is set. CI sets it and runs them against PostgreSQL.
+Some suites need a PostgreSQL database and are skipped without one. The workflow shows how CI provides it.
