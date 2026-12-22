@@ -67,6 +67,7 @@ Steps 3, 5 and 6 can change the result of a call that works today. Step 8 can br
   ```
 
   Look for a column that exists in the database and is missing from the table definition.
+
 - **Change it.** Add the missing column to the table definition:
 
   ```typescript
@@ -96,6 +97,7 @@ Steps 3, 5 and 6 can change the result of a call that works today. Step 8 can br
   ```
 
   Look for calls whose data can hold nothing but the key, and for tables with more than one primary key column.
+
 - **Change it.** Nothing is required. Code that caught the syntax error can be removed.
 - **Check it.** Run the upsert twice in a test. The second call succeeds and returns no row.
 
@@ -121,6 +123,7 @@ Steps 3, 5 and 6 can change the result of a call that works today. Step 8 can br
   ```
 
   Look for calls that pass an explicit `allowedColumns` list together with a `where` object that can hold `limit` or `offset`. An object built from request input is the usual case.
+
 - **Change it.** Nothing, when the caller wants the page it asked for. Two cases need a change:
   - A caller that sends `limit` and relies on getting every row. Stop sending `limit`.
   - Predefined SQL that ends in its own `LIMIT` or `OFFSET`. The query now gets a second one, and PostgreSQL rejects it. Remove one of the two.
@@ -135,6 +138,7 @@ Steps 3, 5 and 6 can change the result of a call that works today. Step 8 can br
   A table with a `lastChangedBy` column is not affected. That column is always inserted, as before.
 
   In a chain, an `insertWithReference` step with empty data now inserts the referenced column alone. Before, the chain threw `Unable to parse INSERT statement for reference injection`.
+
 - **Find it.** Search for inserts whose data comes from outside your code:
 
   ```bash
