@@ -113,10 +113,17 @@ export async function createLiveSchema(ddl: string[]): Promise<LiveSchema> {
 	const name = `plq_live_${randomBytes(6).toString('hex')}`;
 	const admin = new Client({connectionString: liveDatabaseUrl});
 	await admin.connect();
-	await admin.query(`CREATE SCHEMA "${name}"`);
-	await admin.query(`SET search_path TO "${name}"`);
-	for (const statement of ddl) {
-		await admin.query(statement);
+	try {
+		await admin.query(`CREATE SCHEMA "${name}"`);
+		await admin.query(`SET search_path TO "${name}"`);
+		for (const statement of ddl) {
+			await admin.query(statement);
+		}
+	} catch (error) {
+		// The suite gets no handle when setup fails, so the schema and the connection are cleaned up here.
+		await admin.query(`DROP SCHEMA IF EXISTS "${name}" CASCADE`).catch(() => undefined);
+		await admin.end().catch(() => undefined);
+		throw error;
 	}
 
 	PostgresConnection.initialize(livePoolConfig(name));

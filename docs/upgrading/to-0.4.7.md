@@ -2,7 +2,7 @@
 
 ## Who needs this
 
-Anyone on 0.4.x. A caret range such as `^0.4.5` installs 0.4.7 automatically on the next install. No code change is expected. Steps 3, 5 and 6 name the cases that need one.
+Anyone on 0.4.x. A caret range such as `^0.4.5` installs 0.4.7 automatically on the next install. No code change is expected. Steps 3, 5, 6 and 8 name the cases that need one.
 
 ## What is new
 
@@ -21,7 +21,7 @@ Anyone on 0.4.x. A caret range such as `^0.4.5` installs 0.4.7 automatically on 
 
 Most projects need no code change. Each step is a behavior note, with a way to find the code it touches and a way to check it.
 
-Steps 3, 5 and 6 can change the result of a call that works today. The other steps change calls that failed before, or how they fail.
+Steps 3, 5 and 6 can change the result of a call that works today. Step 8 can break an import that reaches into the package. The other steps change calls that failed before, or how they fail.
 
 ### 1. Transactions are now atomic
 
@@ -59,7 +59,7 @@ Steps 3, 5 and 6 can change the result of a call that works today. The other ste
 
 ### 3. `returnField` must be a column of the table definition
 
-- **What changed.** `returnField` accepts `'*'`, a column of the table definition, or an array of such columns. Anything else throws `Invalid returnField` when the query is built. Before, any text was written into the SQL.
+- **What changed.** `returnField` accepts `'*'`, a column of the table definition, or an array of such columns. Anything else throws `Invalid returnField` when the query is built. Before, any text was written into the SQL. A missing or falsy value still returns nothing.
 - **Find it.** Search for `returnField`:
 
   ```bash
@@ -143,6 +143,27 @@ Steps 3, 5 and 6 can change the result of a call that works today. The other ste
 
 - **Change it.** Nothing is required for a call that works today. Code that caught the syntax error now gets the new error. It is thrown when the query is built, before `execute()`.
 - **Check it.** Build an insert with one misspelled key in a test. It throws.
+
+### 8. The package holds only the build
+
+- **What changed.** The published package holds `dist/`, `package.json` and `README.md`. Earlier releases also held `src/` and `tests/`. The declaration maps are gone too, because they pointed into `src/`.
+- **Find it.** Search for imports that reach into the package:
+
+  ```bash
+  grep -rnE "pg-lightquery/(src|tests)" src
+  ```
+
+- **Change it.** Import from the package root:
+
+  ```typescript
+  // before
+  import {QueryParams} from 'pg-lightquery/src/types';
+
+  // after
+  import {QueryParams} from 'pg-lightquery';
+  ```
+
+- **Check it.** Your type check passes.
 
 ## After the upgrade
 
