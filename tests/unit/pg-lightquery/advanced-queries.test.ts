@@ -186,7 +186,7 @@ describe('Table Operations - Advanced Query Operations', () => {
 
 		it('pages with LIMIT and OFFSET, in that order', () => {
 			const page = usersTable.selectUsers(['id', 'name'], {
-				where: {'id.orderBy': 'ASC', offset: 20, limit: 10} as any,
+				where: {'id.orderBy': 'ASC', offset: 20, limit: 10},
 			});
 
 			expect(page.query.sqlText).toBe('SELECT "id", "name" FROM users ORDER BY "id" ASC LIMIT 10 OFFSET 20');
@@ -195,7 +195,7 @@ describe('Table Operations - Advanced Query Operations', () => {
 		});
 
 		it('accepts offset alone and as a numeric string', () => {
-			const page = usersTable.selectUsers(['id', 'name'], {where: {name: 'John Doe', offset: '5'} as any});
+			const page = usersTable.selectUsers(['id', 'name'], {where: {name: 'John Doe', offset: '5'}});
 
 			expect(page.query.sqlText).toBe('SELECT "id", "name" FROM users WHERE "name" = $1 OFFSET 5');
 			expect(page.query.values).toEqual(['John Doe']);
@@ -210,7 +210,7 @@ describe('Table Operations - Advanced Query Operations', () => {
 
 		it('keeps limit and offset in selectWithCustomSchema with an explicit column list', () => {
 			const page = usersTable.selectUserDetails(['id', 'name'], {
-				where: {'name.like': 'J%', 'id.orderBy': 'ASC', limit: 10, offset: 20} as any,
+				where: {'name.like': 'J%', 'id.orderBy': 'ASC', limit: 10, offset: 20},
 			});
 
 			expect(page.query.sqlText).toMatch(/WHERE "name" LIKE \$1 ORDER BY "id" ASC LIMIT 10 OFFSET 20$/);
@@ -221,7 +221,7 @@ describe('Table Operations - Advanced Query Operations', () => {
 			const allowedColumns: ('id' | 'name')[] = ['id', 'name'];
 
 			const first = usersTable.selectUsers(allowedColumns, {where: {id: 1}});
-			const second = usersTable.selectUsers(allowedColumns, {where: {id: 2, limit: 1} as any});
+			const second = usersTable.selectUsers(allowedColumns, {where: {id: 2, limit: 1}});
 			const third = usersTable.selectUsers(allowedColumns, {where: {id: 3}});
 
 			expect(allowedColumns).toEqual(['id', 'name']);

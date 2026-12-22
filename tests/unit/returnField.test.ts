@@ -375,6 +375,10 @@ describe('returnField validation', () => {
 		expect(returningClause(['id', 'name'], schemaColumns)).toBe('RETURNING "id", "name"');
 		expect(returningClause(undefined, schemaColumns)).toBe('');
 		expect(returningClause([], schemaColumns)).toBe('');
+		// Any falsy value meant no RETURNING clause before 0.4.7, and still does.
+		for (const absent of [null, '', false, 0]) {
+			expect(returningClause(absent, schemaColumns)).toBe('');
+		}
 
 		const insert = (returnField: any) =>
 			buildInsertSqlQuery(

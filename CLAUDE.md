@@ -8,12 +8,13 @@ Everything that reaches the remote is world-readable and stays in its history. T
 
 Never put any of the following into this repository, or into anything posted to it:
 
-- The name of a private project that uses the library. Write "Consumer A", "Consumer B" and so on. `docs/plans/README.md` lists the letters in use.
+- The name of a private project that uses the library. Write "Consumer A", "Consumer B" and so on. The list of letters in use is kept outside this repository, with the plans.
 - File paths, routes, table names or code from a private project.
 - A weakness in a private project, or in a deployment of one.
 - A vulnerability in a released version of this library that is not fixed yet. Open a private security advisory on GitHub instead, and publish the details together with the fix.
 - Secrets, tokens, connection strings with credentials, personal data or real customer data. Examples use the fixtures in `tests/tables/`.
 - Absolute paths from a local machine.
+- Maintainer plans, review notes and surveys of the consuming projects. `docs/plans/` is ignored by git for that reason. Never add it with `git add -f`.
 
 If a task needs such material, keep it outside the repository and say where it is.
 

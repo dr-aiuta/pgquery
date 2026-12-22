@@ -133,7 +133,7 @@ export interface WriteLayout {
  * Builds the RETURNING clause for an insert or an update.
  *
  * @param returnField - `'*'`, one column of the table definition, or an array of such columns.
- * `['*']` is read as `'*'`.
+ * `['*']` is read as `'*'`. A missing or falsy value returns nothing.
  * @param columns - The columns of the table definition. Their keys are the accepted names.
  *
  * @returns The clause, or an empty string when nothing is returned.
@@ -142,7 +142,8 @@ export interface WriteLayout {
  * into the SQL text inside double quotes, so only known columns are accepted.
  */
 export function returningClause(returnField: unknown, columns: Record<string, unknown>): string {
-	if (returnField === undefined || returnField === null || returnField === '') {
+	// Any falsy value means no RETURNING clause, as before 0.4.7. That includes false and 0.
+	if (!returnField) {
 		return '';
 	}
 	// A one-element ['*'] is the wildcard too. It produced RETURNING * before 0.4.7.

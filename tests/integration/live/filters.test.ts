@@ -66,7 +66,7 @@ describeLive('live: filters, sorting and paging', () => {
 
 		it('pages with limit and offset', async () => {
 			const page = (offset: number) =>
-				usersTable.selectUsers(['id', 'name'], {where: {'id.orderBy': 'ASC', limit: 2, offset} as any}).execute();
+				usersTable.selectUsers(['id', 'name'], {where: {'id.orderBy': 'ASC', limit: 2, offset}}).execute();
 
 			expect(ids(await page(0))).toEqual([1, 2]);
 			expect(ids(await page(2))).toEqual([3, 4]);
@@ -75,7 +75,7 @@ describeLive('live: filters, sorting and paging', () => {
 
 		it('pages a filtered select, with the values given as strings', async () => {
 			const rows = await usersTable
-				.selectUsers(['id', 'name'], {where: {name: 'Ann', 'id.orderBy': 'ASC', limit: '1', offset: '1'} as any})
+				.selectUsers(['id', 'name'], {where: {name: 'Ann', 'id.orderBy': 'ASC', limit: '1', offset: '1'}})
 				.execute();
 
 			expect(rows).toEqual([{id: 3, name: 'Ann'}]);
@@ -83,7 +83,7 @@ describeLive('live: filters, sorting and paging', () => {
 
 		it('pages selectWithCustomSchema with an explicit column list', async () => {
 			const rows = await usersTable
-				.selectUserDetails(['id', 'name'], {where: {'id.orderBy': 'ASC', limit: 2, offset: 1} as any})
+				.selectUserDetails(['id', 'name'], {where: {'id.orderBy': 'ASC', limit: 2, offset: 1}})
 				.execute();
 
 			expect(ids(rows)).toEqual([2, 3]);
