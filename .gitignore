@@ -113,3 +113,6 @@ typings/
 
 # Build files
 dist/
+
+# Maintainer plans are private. They are kept outside this repository.
+docs/plans/

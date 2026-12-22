@@ -47,8 +47,13 @@ export type QueryConditionKeys<T extends Record<string, ColumnDefinition>> =
 	| Extract<keyof SchemaToData<T>, string>
 	| `${Extract<keyof SchemaToData<T>, string>}.${ConditionSuffixes}`;
 
+// limit and offset are paging keys, not columns. Each takes a non-negative integer,
+// as a number or a numeric string.
 export type QueryParams<T extends Record<string, ColumnDefinition>> = {
 	[key in QueryConditionKeys<T>]?: any;
+} & {
+	limit?: number | string;
+	offset?: number | string;
 };
 
 // Table types
