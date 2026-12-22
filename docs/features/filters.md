@@ -10,7 +10,7 @@ The examples use the `users` and `posts` tables from [`tests/tables`](../../test
 
 ```typescript
 const query = usersTable.selectUsers(['id', 'name', 'email'], {
-	where: {'name.like': 'A%', 'id.orderBy': 'DESC', limit: 10} as any,
+	where: {'name.like': 'A%', 'id.orderBy': 'DESC', limit: 10},
 });
 
 console.log(query.query.sqlText);
@@ -112,7 +112,7 @@ usersTable.selectUsers(['id', 'name'], {
 
 ```typescript
 usersTable.selectUsers(['id', 'name'], {
-	where: {'id.orderBy': 'ASC', limit: 10, offset: 20} as any,
+	where: {'id.orderBy': 'ASC', limit: 10, offset: 20},
 });
 // SELECT "id", "name" FROM users ORDER BY "id" ASC LIMIT 10 OFFSET 20
 ```
@@ -239,7 +239,7 @@ statusFor(() => publicUsers.listUsers({'email.null': 'maybe'})); // 400
 - A `limit` or an `offset` that is not a non-negative integer throws `Invalid limit value` or `Invalid offset value`.
 - A sort direction other than `ASC` or `DESC` throws `Invalid orderBy direction`.
 - `limit` and `offset` are paging keys and take no operator. A table with a column named `limit` or `offset` cannot filter on that column through `where`.
-- `limit` and `offset` are not part of the `QueryParams` type. A TypeScript object literal that holds them needs a cast, as in the examples above. An object that comes from request input needs none.
+- `limit` and `offset` are part of the `QueryParams` type since 0.4.7. Before 0.4.7 a TypeScript object literal that held them needed a cast.
 - Paging without a sort key returns rows in no defined order. Pass a sort key with every paged query.
 - Wrapping moves an `ORDER BY` of the predefined SQL inside the subquery. PostgreSQL keeps that order for a plain outer filter in practice, but the SQL standard does not promise it. Pass `.orderBy` when a filtered query must be ordered.
 - A data-modifying `WITH` clause cannot run inside a subquery. Predefined SQL that holds one cannot take a filter.
