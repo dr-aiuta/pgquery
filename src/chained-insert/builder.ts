@@ -10,7 +10,7 @@
  * - A step is built in `steps.ts`, its names are checked in `names.ts`, and the SQL is assembled in `query.ts`.
  */
 
-import {QueryObject} from '../utils/query-utils';
+import {QueryObject, WriteData} from '../utils/query-utils';
 import {SchemaToData} from '../types/core-types';
 import {DatabaseOperations} from '../core/database-operations';
 import {QueryArrayResult} from 'pg';
@@ -58,7 +58,7 @@ export class ChainedInsertBuilder {
 	public insert<T extends Record<string, {type: any}>>(
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		options: InsertStepOptions<T>
 	): this {
 		this.insertSteps.push(insertStep(cteName, table, data, options));
@@ -71,7 +71,7 @@ export class ChainedInsertBuilder {
 	public insertWithReference<T extends Record<string, {type: any}>>(
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		reference: {from: string; field: string; to: keyof T},
 		options: InsertStepOptions<T>
 	): this {
@@ -86,7 +86,7 @@ export class ChainedInsertBuilder {
 		condition: boolean,
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		reference: {from: string; field: string; to: keyof T},
 		options: InsertStepOptions<T>
 	): this {
@@ -102,7 +102,7 @@ export class ChainedInsertBuilder {
 	public update<T extends Record<string, {type: any}>>(
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		options: UpdateStepOptions<T>
 	): this {
@@ -116,7 +116,7 @@ export class ChainedInsertBuilder {
 	public updateWithReference<T extends Record<string, {type: any}>>(
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: UpdateStepOptions<T>
@@ -132,7 +132,7 @@ export class ChainedInsertBuilder {
 		condition: boolean,
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		options: UpdateStepOptions<T>
 	): this {
@@ -149,7 +149,7 @@ export class ChainedInsertBuilder {
 		condition: boolean,
 		cteName: string,
 		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: UpdateStepOptions<T>

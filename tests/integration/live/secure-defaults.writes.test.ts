@@ -61,14 +61,14 @@ describeLive('live: secure defaults (0.5.0)', () => {
 			expect(await stored(id)).toEqual({name: 'Dora B', email: 'dora@example.com', lastChangedBy: 'SERVER'});
 
 			await usersTable
-				.updateUser(['name', 'email'], {data: {email: null as any}, where: {id}, idUser: 'editor'})
+				.updateUser(['name', 'email'], {data: {email: null}, where: {id}, idUser: 'editor'})
 				.execute();
 			expect(await stored(id)).toEqual({name: 'Dora B', email: null, lastChangedBy: 'editor'});
 		});
 
 		it('writes NULL with null in an insert, where undefined leaves the column default', async () => {
 			const [withNull] = await usersTable
-				.insertUser(['name', 'email'], {data: {name: 'Eve', email: null as any}, returnField: 'id'})
+				.insertUser(['name', 'email'], {data: {name: 'Eve', email: null}, returnField: 'id'})
 				.execute();
 			expect(await stored(withNull.id as number)).toMatchObject({name: 'Eve', email: null});
 
@@ -80,7 +80,7 @@ describeLive('live: secure defaults (0.5.0)', () => {
 
 			// null is written as NULL, so the default no longer applies and the constraint rejects it.
 			const rejected = usersTable
-				.insertUser(['name', 'createdAt'], {data: {name: 'Gus', createdAt: null as any}})
+				.insertUser(['name', 'createdAt'], {data: {name: 'Gus', createdAt: null}})
 				.execute();
 			await expect(rejected).rejects.toBeInstanceOf(DatabaseError);
 			await expect(rejected).rejects.toHaveProperty('code', '23502');

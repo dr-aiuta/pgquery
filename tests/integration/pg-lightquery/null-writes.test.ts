@@ -13,7 +13,7 @@ describe('Secure defaults (0.5.0)', () => {
 
 	describe('null writes NULL', () => {
 		it('writes NULL for a null value in an update and skips undefined', () => {
-			const cleared = usersTable.updateUser(['name', 'email'], {data: {email: null as any}, where: {id: 1}});
+			const cleared = usersTable.updateUser(['name', 'email'], {data: {email: null}, where: {id: 1}});
 			expect(cleared.query.sqlText).toBe('UPDATE users\nSET "email" = $1, "lastChangedBy" = $2\nWHERE "id" = $3;');
 			expect(cleared.query.values).toEqual([null, 'SERVER', 1]);
 
@@ -27,7 +27,7 @@ describe('Secure defaults (0.5.0)', () => {
 
 		it('writes NULL for a null value in an insert and skips undefined', () => {
 			const insert = usersTable.insertUser(['name', 'email', 'createdAt'], {
-				data: {name: 'Ann', email: null as any, createdAt: undefined},
+				data: {name: 'Ann', email: null, createdAt: undefined},
 			});
 
 			expect(insert.query.sqlText).toBe('INSERT INTO users ("name", "email", "lastChangedBy")\nVALUES ($1, $2, $3)\n;');
@@ -36,7 +36,7 @@ describe('Secure defaults (0.5.0)', () => {
 
 		it('overwrites with NULL on conflict', () => {
 			const upsert = usersTable.insertUser(['id', 'name', 'email'], {
-				data: {id: 1, name: 'Ann', email: null as any},
+				data: {id: 1, name: 'Ann', email: null},
 				onConflict: true,
 			});
 
@@ -48,7 +48,7 @@ describe('Secure defaults (0.5.0)', () => {
 
 		it('still drops a key outside allowedColumns, null or not', () => {
 			const update = usersTable.updateUser(['name'], {
-				data: {name: 'Ann', email: null as any, unknownKey: null} as any,
+				data: {name: 'Ann', email: null, unknownKey: null} as any,
 				where: {id: 1},
 			});
 			expect(update.query.sqlText).toBe('UPDATE users\nSET "name" = $1, "lastChangedBy" = $2\nWHERE "id" = $3;');

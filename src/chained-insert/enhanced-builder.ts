@@ -12,6 +12,7 @@
  */
 
 import {SchemaToData} from '../types/core-types';
+import {WriteData} from '../utils/query-utils';
 import {ChainedInsertBuilder, InsertStepOptions, UpdateStepOptions} from './builder';
 import {RelatedTablesRegistry} from './related-tables-registry';
 
@@ -29,7 +30,7 @@ export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
 	public insertIntoTable<T extends Record<string, {type: any}>>(
 		cteName: string,
 		tableName: string,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		options: InsertStepOptions<T>
 	): this {
 		const table = this.registry.get<T>(tableName);
@@ -42,7 +43,7 @@ export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
 	public insertIntoTableWithReference<T extends Record<string, {type: any}>>(
 		cteName: string,
 		tableName: string,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		reference: {from: string; field: string; to: keyof T},
 		options: InsertStepOptions<T>
 	): this {
@@ -57,7 +58,7 @@ export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
 		condition: boolean,
 		cteName: string,
 		tableName: string,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		reference: {from: string; field: string; to: keyof T},
 		options: InsertStepOptions<T>
 	): this {
@@ -73,7 +74,7 @@ export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
 	public updateTable<T extends Record<string, {type: any}>>(
 		cteName: string,
 		tableName: string,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		options: UpdateStepOptions<T>
 	): this {
@@ -87,7 +88,7 @@ export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
 	public updateTableWithReference<T extends Record<string, {type: any}>>(
 		cteName: string,
 		tableName: string,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: UpdateStepOptions<T>
@@ -103,7 +104,7 @@ export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
 		condition: boolean,
 		cteName: string,
 		tableName: string,
-		data: Partial<SchemaToData<T>>,
+		data: WriteData<T>,
 		where: Partial<SchemaToData<T>>,
 		options: UpdateStepOptions<T>
 	): this {

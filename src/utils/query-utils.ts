@@ -12,8 +12,8 @@
  * - The SQL text of a write is built in `query-builder.ts`.
  */
 
-import {SchemaToData} from '../types/core-types';
 import {ColumnDefinition} from '../types/core-types';
+import {WriteData} from './query-types';
 import {UniqueArray} from '../types/utility-types';
 
 /**
@@ -31,7 +31,7 @@ import {UniqueArray} from '../types/utility-types';
  *   - assignmentsForConflictUpdate: Update assignments to handle conflicts for non-primary key columns.
  */
 export function extractInsertAndUpdateAssignmentParts<T extends Record<string, ColumnDefinition>>(
-	dataToBeInserted: Partial<SchemaToData<T>>,
+	dataToBeInserted: WriteData<T>,
 	allowedColumns: UniqueArray<(keyof T)[]>,
 	tableColumns: {[K in keyof T]: ColumnDefinition},
 	primaryKeyColumns: UniqueArray<(keyof T)[]>,
@@ -77,7 +77,7 @@ export function extractInsertAndUpdateAssignmentParts<T extends Record<string, C
  *   - columnValuesForUpdate: Values to be updated corresponding to the column names.
  */
 export function extractUpdateParts<T extends Record<string, ColumnDefinition>>(
-	dataToBeUpdated: Partial<SchemaToData<T>>,
+	dataToBeUpdated: WriteData<T>,
 	allowedColumns: UniqueArray<(keyof T)[]>,
 	tableColumns: {[K in keyof T]: ColumnDefinition},
 	idUser: string
@@ -159,6 +159,7 @@ export type {
 	QueryResult,
 	TransactionResult,
 	AllowedColumns,
+	WriteData,
 	OnConflict,
 	BaseOptions,
 	UpdateBaseOptions,

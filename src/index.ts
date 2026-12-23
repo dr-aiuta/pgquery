@@ -32,7 +32,7 @@ export type {
 } from './types';
 export type {RequireExactlyOne, UniqueArray, InArray} from './types/utility-types';
 
-export type {QueryObject} from './utils/query-utils';
+export type {QueryObject, WriteData} from './utils/query-utils';
 
 // Marks an SQL expression, for example a column default: sqlExpression('now()').
 // checkSchemaDrift and generateMigration are served from 'pg-lightquery/schema'.

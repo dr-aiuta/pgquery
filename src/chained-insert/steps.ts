@@ -14,7 +14,7 @@
  * Invariants: a reference target is a column of the table definition.
  */
 
-import {QueryObject, AllowedColumns, OnConflict, StepReference} from '../utils/query-utils';
+import {QueryObject, AllowedColumns, OnConflict, StepReference, WriteData} from '../utils/query-utils';
 import {SchemaToData} from '../types/core-types';
 import {DatabaseOperations} from '../core/database-operations';
 import {plainName} from './names';
@@ -68,10 +68,10 @@ export interface UpdateStep {
  */
 function withReference<T extends Record<string, {type: any}>>(
 	table: DatabaseOperations<T>,
-	data: Partial<SchemaToData<T>>,
+	data: WriteData<T>,
 	reference: StepReferenceInput<T>,
 	allowedColumns: AllowedColumns<T>
-): {data: Partial<SchemaToData<T>>; allowedColumns: AllowedColumns<T>} {
+): {data: WriteData<T>; allowedColumns: AllowedColumns<T>} {
 	const to = reference?.to;
 	if (typeof to !== 'string' || !Object.prototype.hasOwnProperty.call(table.schema.columns, to)) {
 		throw new QueryInputError(`Invalid reference target: ${String(to)}. Expected a column of the table definition.`);
@@ -86,7 +86,7 @@ function withReference<T extends Record<string, {type: any}>>(
 
 	const listed = Array.isArray(allowedColumns) && !allowedColumns.includes(to);
 	return {
-		data: own as Partial<SchemaToData<T>>,
+		data: own as WriteData<T>,
 		allowedColumns: listed ? [...(allowedColumns as (keyof T)[]), to] : allowedColumns,
 	};
 }
@@ -95,7 +95,7 @@ function withReference<T extends Record<string, {type: any}>>(
 export function insertStep<T extends Record<string, {type: any}>>(
 	cteName: string,
 	table: DatabaseOperations<T>,
-	data: Partial<SchemaToData<T>>,
+	data: WriteData<T>,
 	options: InsertStepOptions<T>
 ): InsertStep {
 	const name = plainName(cteName, 'step name');
@@ -116,7 +116,7 @@ export function insertStep<T extends Record<string, {type: any}>>(
 export function insertWithReferenceStep<T extends Record<string, {type: any}>>(
 	cteName: string,
 	table: DatabaseOperations<T>,
-	data: Partial<SchemaToData<T>>,
+	data: WriteData<T>,
 	reference: StepReferenceInput<T>,
 	options: InsertStepOptions<T>
 ): InsertStep {
@@ -140,7 +140,7 @@ export function insertWithReferenceStep<T extends Record<string, {type: any}>>(
 export function updateStep<T extends Record<string, {type: any}>>(
 	cteName: string,
 	table: DatabaseOperations<T>,
-	data: Partial<SchemaToData<T>>,
+	data: WriteData<T>,
 	where: Partial<SchemaToData<T>>,
 	options: UpdateStepOptions<T>
 ): UpdateStep {
@@ -162,7 +162,7 @@ export function updateStep<T extends Record<string, {type: any}>>(
 export function updateWithReferenceStep<T extends Record<string, {type: any}>>(
 	cteName: string,
 	table: DatabaseOperations<T>,
-	data: Partial<SchemaToData<T>>,
+	data: WriteData<T>,
 	where: Partial<SchemaToData<T>>,
 	reference: StepReferenceInput<T>,
 	options: UpdateStepOptions<T>
