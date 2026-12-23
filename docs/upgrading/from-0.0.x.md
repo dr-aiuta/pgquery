@@ -20,7 +20,7 @@ A project is exposed when request input reaches a `where` object, for example `r
 
 ### A stopgap if you cannot upgrade yet
 
-Check the `where` object before it reaches the library. Three checks close the holes above: `limit` is an integer, a sort direction is `ASC` or `DESC`, and every key is a known column.
+Check the `where` object before it reaches the library. Four checks close the holes above: `limit` is an integer, a sort direction is `ASC` or `DESC`, every key is a known column, and a JSON key holds only letters, digits and underscores.
 
 ```typescript
 const SORT_DIRECTIONS = ['ASC', 'DESC'];
@@ -80,7 +80,7 @@ The table of old calls and their replacements is on its own page, with the diffe
 
 ## Steps
 
-The mapping above was checked against the 0.0.19 source. Nobody has run this migration from start to end on a real project yet. Treat the steps as a tested plan, not as a record of one.
+The [mapping](from-0.0.x-api-map.md) was checked against the 0.0.19 source. Nobody has run this migration from start to end on a real project yet. Treat the steps as a tested plan, not as a record of one.
 
 ### 1. Initialize the connection
 
@@ -125,7 +125,7 @@ The mapping above was checked against the 0.0.19 source. Nobody has run this mig
 
 - **What changed.** A model is a class that extends `TableBase`. Its methods are your named queries.
 - **Find it.** Every key of `modelsConfig`.
-- **Change it.** Start each class with a constructor only, as in `UsersModel` above. Add methods in the next step.
+- **Change it.** Start each class with a constructor only, as in `UsersModel` on [the mapping page](from-0.0.x-api-map.md). Add methods in the next step.
 - **Check it.** The type check passes.
 
 ### 4. Move one query at a time
@@ -137,19 +137,19 @@ The mapping above was checked against the 0.0.19 source. Nobody has run this mig
   grep -rn "\.queries\." .
   ```
 
-- **Change it.** Use the mapping table above.
+- **Change it.** Use [the mapping table](from-0.0.x-api-map.md#how-the-old-api-maps-to-the-new-one).
 
   To move one query at a time, both versions have to be installed. An npm alias does that: keep the old one as `"pg-lightquery-legacy": "npm:pg-lightquery@0.0.19"` and import `DatabaseManager` from `pg-lightquery-legacy`. The maintainers have not tried this side-by-side install. The alternative is to move a whole model in one change.
 
   This step needs a judgement call. The question to answer for each query: which columns may a caller filter on? In 0.0.x that list was passed at each call. Now it is written once in the method.
-- **Check it.** Print `.query` for the new method and compare it with the SQL you noted for the old one. Use the differences table above to explain what is not identical.
+- **Check it.** Print `.query` for the new method and compare it with the SQL you noted for the old one. Use [the differences table](from-0.0.x-api-map.md#differences-in-behavior-to-check) to explain what is not identical.
 
 ### 5. Handle the stricter filters
 
-- **What changed.** An unknown key, an unknown operator and a bad `limit` throw `QueryInputError`.
+- **What changed.** An unknown key, an unknown operator, a bad `limit` and an empty object or array as a value throw `QueryInputError`.
 - **Find it.** Every call site that passes request input.
 - **Change it.** Follow [Filters: passing request input safely](../features/request-input.md).
-- **Check it.** A request with a bad parameter gets HTTP 400, not 500.
+- **Check it.** A request with an unknown key, an unknown operator or a bad `limit` gets HTTP 400, not 500. For a value that is an array or an object, see [Values that are not strings](../features/request-input.md#values-that-are-not-strings).
 
 ## After the upgrade
 

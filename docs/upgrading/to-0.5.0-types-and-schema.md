@@ -29,7 +29,9 @@ Part of [Upgrading to 0.5.0](to-0.5.0.md). Read "Before you start" there first.
   const data: Partial<AccountData> = {active: true, externalId: '7f1b0c0e-8f43-4a36-9a5e-0d7d6f0f1a11'};
   ```
 
-  A typed column also stops taking `null` unless its type allows it. `{active: null}` no longer compiles.
+  A typed column also stops taking `null` in the row type. `const row: Partial<AccountData> = {active: null}` no longer compiles.
+
+  The data of a write has a type of its own, `WriteData`, which takes `null` for every column. `const data: WriteData<typeof accountColumns> = {active: null}` compiles, and writes `NULL`. See [step 3](to-0.5.0-calls-and-filters.md#3-null-now-writes-null).
 
   `BIGINT` and `NUMERIC` are `string | number`, because node-postgres returns both as strings. `NUMERIC` was typed `number` before, which was never what a query returned. Convert a value that you read before you calculate with it, for example with `Number(value)`. `JSON` and `JSONB` are `unknown` and need a cast when you read them. The full table is in [Schema: column types](../features/schema.md#column-types).
 - **Check it.** The type check passes, with fewer `as any` casts than before.

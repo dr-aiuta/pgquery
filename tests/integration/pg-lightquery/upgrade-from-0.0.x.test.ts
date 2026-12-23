@@ -143,7 +143,7 @@ describe('a 0.0.x model moved to 0.5.0', () => {
 			expect(query.sqlText).toBe('SELECT * FROM users WHERE "id" = ANY($1)');
 			expect(query.values).toEqual([['1', '2']]);
 
-			// 0.0.19 built IN () for an empty list, which PostgreSQL rejects.
+			// 0.0.19 read an array as a JSON key filter, so an empty one added no condition.
 			expect(users.getUsers({'id.in': []}).query.values).toEqual([[]]);
 		});
 

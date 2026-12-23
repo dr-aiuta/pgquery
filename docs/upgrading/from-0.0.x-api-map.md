@@ -33,7 +33,8 @@ const modelsConfig = {
 	},
 };
 const db = new DatabaseManager(dbConfig, modelsConfig);
-const rows = await db.models.users.queries.getUsers(['"id"', '"name"', '"limit"'], where);
+// Resolves to the whole pg result. The rows are in result.rows.
+const result = await db.models.users.queries.getUsers(['"id"', '"name"', '"limit"'], where);
 ```
 
 ```typescript
@@ -61,6 +62,7 @@ class UsersModel extends TableBase<UsersSchema> {
 
 PostgresConnection.initialize(dbConfig);
 const users = new UsersModel();
+// Resolves to the rows.
 const rows = await users.getUsers(where).execute();
 ```
 
@@ -75,11 +77,15 @@ users.getUsers({name: 'Ann', 'id.orderBy': 'DESC', limit: 10}).query.sqlText;
 
 | Input | 0.0.x | 0.5.0 |
 |---|---|---|
+| the resolved value | the whole `pg` result, unless `processResult` changes it | the rows |
 | `{name: null}` | `"name" IS NULL` | the same |
+| `{name: {}}`, `{name: []}` | no condition, so that filter is left out | throws `QueryInputError` |
+| a `Date` as a plain value | no condition | `"createdAt" = $1` |
 | `{'name.not': null}` | `"name" IS NULL` | `"name" <> $1` with `null`, which matches no row. Use `{'name.null': false}` for `IS NOT NULL`. |
 | `limit` | allowed only when `'"limit"'` or `'*'` is in `allowedColumns`. The value goes into the SQL unchecked. | always allowed in `select`. It must be a non-negative integer. `offset` works the same way. |
 | `{'id.in': '1,2'}` | split on commas, `"id" IN ($1, $2)` | split on commas, `"id" = ANY($1)` with one array parameter |
-| `{'id.in': []}` | `IN ()`, which PostgreSQL rejects | an empty array, which matches no row |
+| `{'id.in': [1, 2]}` | read as a JSON key filter, `"id" ->> '0' = $1 AND "id" ->> '1' = $2`. Only a comma-separated string made an `IN` list. | `"id" = ANY($1)` with one array parameter |
+| `{'id.in': []}` | no condition, so that filter is left out | an empty array, which matches no row |
 | a key outside `allowedColumns` | dropped in silence | throws `QueryInputError`. Set `ignoreUnknownKeys: true` to drop it. |
 | `<column>.orderBy` with a value outside `ASC` and `DESC` | written into the SQL | throws |
 | a query with its own SQL plus a filter | the filter is appended to the SQL | the SQL is wrapped as a subquery, and the filter applies to its result columns |

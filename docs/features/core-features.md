@@ -2,6 +2,8 @@
 
 A tour of what a table class can do. The chained builder and the enhanced table base have pages of their own: [Chained insert and update builder](chained-builder.md) and [Enhanced TableBase](enhanced-table-base.md).
 
+In the examples `users` is an instance of the `UsersTable` class of the [quick start](../quick-start.md). A snippet marked "inside a table class" is the body of a method of such a class.
+
 ## 🔍 Query Inspection
 
 Every query returns a `QueryResult` object with `.query` and `.execute()` methods:
@@ -10,7 +12,7 @@ Every query returns a `QueryResult` object with `.query` and `.execute()` method
 const query = users.selectUsers({name: 'John'});
 
 // Inspect before execution
-console.log(query.query.sqlText); // "SELECT ... FROM users WHERE name = $1"
+console.log(query.query.sqlText); // SELECT "id", "name", "email", "createdAt" FROM users WHERE "name" = $1
 console.log(query.query.values); // ["John"]
 
 // Execute when ready
@@ -22,7 +24,12 @@ const results = await query.execute();
 A `where` key is a column name, or a column name with one operator: `.like`, `.in`, `.not`, `.null`, `.startDate`, `.endDate` and `.orderBy`. `limit` and `offset` page the result.
 
 ```typescript
-await users.selectUsers({'name.like': 'John%', 'id.in': [1, 2, 3], 'id.orderBy': 'DESC', limit: 10}).execute();
+// inside a table class
+this.select({
+	allowedColumns: ['id', 'name'],
+	options: {where: {'name.like': 'John%', 'id.in': [1, 2, 3], 'id.orderBy': 'DESC', limit: 10}},
+});
+// SELECT "id", "name" FROM users WHERE "name" LIKE $1 AND "id" = ANY($2) ORDER BY "id" DESC LIMIT 10
 ```
 
 An unknown key or operator throws. The operator table, sorting and paging are described in [Filters, sorting and paging](filters.md).
@@ -46,13 +53,14 @@ Routes that pass request input are covered in [Filters: passing request input sa
 
 ## 🔄 Transaction Builder
 
-Fluent interface for complex transactions:
+Fluent interface for complex transactions. `transaction()` is a protected method, so a transaction is built inside a table class. See [Transactions and chains](transactions-and-chains.md).
 
 ```typescript
-const user1 = users.insertUser({name: 'Alice', email: 'alice@example.com'});
-const user2 = users.insertUser({name: 'Bob', email: 'bob@example.com'});
+// inside a table class
+const user1 = this.insert({allowedColumns: ['name', 'email'], options: {data: {name: 'Alice', email: 'alice@example.com'}}});
+const user2 = this.insert({allowedColumns: ['name', 'email'], options: {data: {name: 'Bob', email: 'bob@example.com'}}});
 
-const transaction = users.transaction().add(user1.query).add(user2.query);
+const transaction = this.transaction().add(user1.query).add(user2.query);
 
 // Inspect the entire transaction
 console.log('Queries:', transaction.queries.length);

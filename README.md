@@ -119,11 +119,12 @@ describe('User Operations', () => {
 	});
 
 	it('executes and returns data', async () => {
-		const result = await users.selectUsers({id: 1}).execute();
+		const result = await users.selectUsers({email: 'john@example.com'}).execute();
 		expect(result).toHaveLength(1);
 	});
 
 	it('handles chained inserts correctly', async () => {
+		// usersDb and postsDb are the db objects of two table classes: this.db inside each class
 		const chainedInsert = createChainedInsert()
 			.insert('new_user', usersDb, userData, {allowedColumns: '*', returnField: '*'})
 			.insertWithReference('user_post', postsDb, postData, {

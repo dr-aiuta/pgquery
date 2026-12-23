@@ -76,7 +76,7 @@ Three guarantees:
 
 - A logger never receives bound values. It gets the SQL text with its `$1` placeholders.
 - A logger never receives the error of a failed statement. The error goes to the caller. Its detail can hold values.
-- A logger that throws does not fail the query.
+- A logger that throws does not fail the query. Neither does a logger that returns a rejected promise: the rejection is taken, so it never becomes an unhandled one.
 
 A transaction reports each of its statements, with `BEGIN` and `COMMIT` or `ROLLBACK`.
 
@@ -87,6 +87,7 @@ A failed statement is logged through `mocklogs`, with or without a logger. 0.4.7
 - The error message is printed in every environment.
 - The stack is printed only when `NODE_ENV` is `development`.
 - A failed `query` call prints one line. A failed `transaction` call prints one line for the whole transaction.
+- The line ends in `Error: <message>`, or in `error: <message>` for a transaction. Before 0.5.0 a stray `%s` stood in front of the message.
 
 The message comes from PostgreSQL, and it can hold a value from the statement. `invalid input syntax for type integer: "abc"` is an example. The bound values themselves are never printed.
 
@@ -117,13 +118,15 @@ const result = await PostgresConnection.query('SELECT count(*)::int AS count FRO
 
 Two kinds of error leave the library.
 
-**`QueryInputError`**, since 0.5.0. The library throws it for every input it rejects before a query is built: an unknown key or operator in `where`, a bad `limit`, `offset` or `orderBy`, a bad `returnField`, a missing `allowedColumns`. It extends `Error`. Map it to HTTP 400 in one place.
+**`QueryInputError`**, since 0.5.0. The library throws it for every input a call rejects before a query is built: an unknown key or operator in `where`, a bad `limit`, `offset` or `orderBy`, a bad `returnField`, a missing `allowedColumns` or `data`, a bad name in a chain. It extends `Error`. Map it to HTTP 400 in one place.
+
+The query layer keeps one plain `Error` for input. An invalid `maxLimit` in a table definition throws it when the table class is created, not when a query is built. The schema tools of `pg-lightquery/schema` throw plain `Error` too.
 
 ```typescript
 import {QueryInputError} from 'pg-lightquery';
 
 try {
-	usersTable.selectUsers(['id', 'name'], {where: {nmae: 'Ann'}});
+	usersTable.selectUsers(['id', 'name'], {where: {nmae: 'Ann'} as any});
 } catch (error) {
 	if (error instanceof QueryInputError) {
 		// respond with 400 and error.message

@@ -29,7 +29,8 @@ A key is a column name, or a column name with one operator after a dot.
 |---|---|---|---|
 | `<column>` | any value | `"<column>" = $n` | |
 | `<column>` | `null` | `"<column>" IS NULL` | |
-| `<column>` | an object | one `"<column>" ->> $n = $m` per key, for a JSON column | |
+| `<column>` | a `Date` | `"<column>" = $n` | compared since 0.5.0 |
+| `<column>` | another object | one `"<column>" ->> $n = $m` per key, for a JSON column | |
 | `<column>.not` | any value | `"<column>" <> $n` | |
 | `<column>.like` | a pattern | `"<column>" LIKE $n` | |
 | `<column>.in` | an array, or a comma-separated string | `"<column>" = ANY($n)` | one array parameter since 0.5.0 |
@@ -47,6 +48,10 @@ Any other operator throws, for example `age.gte`. Before 0.5.0 an unknown operat
 ## The allow-list
 
 `allowedColumns` names the columns a `where` object may use. It has no default since 0.5.0. Pass a list, or write `'*'` out to allow every column of the table definition.
+
+The list also decides what comes back when `columnsToReturn` is left out: `select` returns the allowed columns. Since 0.5.0 an empty list with no `columnsToReturn` throws `No column to return: the list is empty. Pass '*' or at least one column.`, and so does `columnsToReturn: []`.
+
+In `selectWithCustomSchema` the table definition does not apply. There, `'*'` allows the keys of `options.schemaColumns`, and any plain identifier when that option is left out.
 
 ```typescript
 // name is on the list
@@ -66,17 +71,14 @@ A misspelled filter that was dropped would widen the result. That is why it thro
 Since 0.5.0. A route that passes a raw query string usually wants extra parameters ignored. Set `ignoreUnknownKeys: true` and keys whose column is not on the list are dropped, as they were before 0.5.0.
 
 ```typescript
-const query = usersDb.select({
-	allowedColumns: ['id', 'name', 'email'],
-	options: {
-		where: {nmae: 'Ann', lastChangedBy: 'SERVER', id: 1},
-		ignoreUnknownKeys: true,
-	},
+const query = usersTable.selectUsers(['id', 'name', 'email'], {
+	where: {nmae: 'Ann', lastChangedBy: 'SERVER', id: 1} as any,
+	ignoreUnknownKeys: true,
 });
 // SELECT "id", "name", "email" FROM users WHERE "id" = $1
 ```
 
-The flag covers unknown columns only. An unknown operator, a bad `limit`, a bad `offset` and a bad sort direction still throw.
+The flag covers unknown columns only. An unknown operator, a bad `limit`, a bad `offset`, a bad sort direction and an empty object or array as a value still throw.
 
 ## `in`
 
@@ -93,7 +95,7 @@ usersTable.selectUsers(['id', 'name', 'email'], {where: {'id.in': [1, 2, 3], nam
 - More than 10,000 values throw.
 - A value that is neither an array nor a string throws.
 
-PostgreSQL takes the type of the array from the column. Integer, text and enum columns all work.
+PostgreSQL takes the type of the array from the column. The filter was run against integer, bigint, numeric, text, uuid, boolean, date, timestamp, jsonb and enum columns, and matched on each.
 
 ## Sorting
 
@@ -149,6 +151,8 @@ A route that passes request input as `where` is on its own page: [Passing reques
 - `limit` and `offset` are paging keys and take no operator. A table with a column named `limit` or `offset` cannot filter on that column through `where`.
 - `limit` and `offset` are part of the `QueryParams` type since 0.4.7. Before 0.4.7 a TypeScript object literal that held them needed a cast.
 - Paging without a sort key returns rows in no defined order. Pass a sort key with every paged query.
-- Wrapping moves an `ORDER BY` of the predefined SQL inside the subquery. PostgreSQL keeps that order for a plain outer filter in practice, but the SQL standard does not promise it. Pass `.orderBy` when a filtered query must be ordered.
-- A data-modifying `WITH` clause cannot run inside a subquery. Predefined SQL that holds one cannot take a filter.
+- Since 0.5.0 a plain value that is an empty object or an empty array throws `Invalid value for <column>: an empty object or an empty array gives no condition.` Before, it added no condition, so that filter was left out.
+- A plain value that is a non-empty array, or an object, is a JSON key filter. An array gives one condition per index. On a column that is not JSON, PostgreSQL rejects the statement. For a list of values use `<column>.in`.
+- Since 0.5.0 a `Date` as a plain value is compared as a value, with `=`. Before, it added no condition. A JavaScript `Date` carries milliseconds, and a `timestamp` column filled by `NOW()` stores microseconds. So the filter matches only a value that was stored with millisecond precision. For a range use `<column>.startDate` and `<column>.endDate`.
+- The limits of filters over predefined SQL are on [its page](predefined-sql.md#limits-and-failure-modes).
 - `<column>.not` with `null` produces `<> NULL`, which matches no row. Use `'<column>.null': false` for `IS NOT NULL`.

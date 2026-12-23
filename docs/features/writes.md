@@ -28,11 +28,11 @@ const updated = await usersTable
 
 Since 0.5.0 `allowedColumns` has no default. Every write names its columns, or writes `'*'` out.
 
-A key of `data` outside `allowedColumns` is dropped. It is not an error. This lets you pass an object with extra keys, and the list is the guard.
+A key of `data` outside `allowedColumns` is dropped. It is not an error. This lets you pass an object with extra keys, and the list is the guard. A key that is no column of the table is dropped the same way.
 
 ```typescript
 const update = usersTable.updateUser(['name'], {
-	data: {name: 'Ann', email: null, unknownKey: null},
+	data: {name: 'Ann', email: null},
 	where: {id: 1},
 });
 // UPDATE users
@@ -42,7 +42,7 @@ const update = usersTable.updateUser(['name'], {
 
 Pass a list whenever the object comes from outside your code, such as a request body. Pass `'*'` only when your own code builds the object.
 
-The same rule holds for every step of a chained insert. Each step takes its own `allowedColumns`.
+The same rule holds for every step of a chained insert. Each step takes its own `allowedColumns`. The column that a step takes from an earlier step is always written. See [Chained builder: references](chained-builder.md#references).
 
 ## `null` and `undefined`
 
@@ -63,6 +63,21 @@ usersTable.updateUser(['name', 'email'], {data: {name: 'Ann', email: undefined},
 
 In an insert, `null` is written as `NULL` too. The column default then does not apply. Leave the key out, or pass `undefined`, to get the default.
 
+### `WriteData`
+
+Since 0.5.0. `WriteData<T>` is the type of `data` in `insert`, `update` and every chain step. It is the row type with every key optional and `null` accepted for every column. Type the `data` parameter of your own methods with it, as the `UsersTable` fixture does.
+
+```typescript
+import {WriteData} from 'pg-lightquery';
+
+const data: WriteData<typeof usersColumns> = {name: 'Ann', email: null};
+usersTable.updateUser(['name', 'email'], {data, where: {id: 1}});
+// SET "name" = $1, "email" = $2, "lastChangedBy" = $3
+// values: ['Ann', null, 'SERVER', 1]
+```
+
+The row type, `SchemaToData`, is unchanged. A `TEXT` column is still `string` there, so a parameter typed `Partial<SchemaToData<...>>` rejects `null`.
+
 ## Upserts
 
 `onConflict` turns an insert into an upsert.
@@ -70,11 +85,12 @@ In an insert, `null` is written as `NULL` too. The column default then does not 
 | `onConflict` | Conflict target | Since |
 |---|---|---|
 | `false`, or left out | none. A plain insert. | |
-| `true` | the primary key columns of the table definition | |
+| `true` | the primary key columns of the table definition. A definition with no primary key throws. | throws since 0.5.0 |
 | `{target: ['email']}` | the named columns. They must have a unique constraint in the database. | 0.5.0 |
 
 ```typescript
-const upsert = usersDb.insert({
+// inside a table class
+const upsert = this.insert({
 	allowedColumns: ['name', 'email'],
 	options: {
 		data: {name: 'Second name', email: 'upsert@example.com'},
@@ -93,7 +109,9 @@ When `data` holds nothing but target and key columns, there is nothing to update
 
 Every column of a composite target is quoted on its own. Since 0.4.7.
 
-An insert with empty `data` becomes `INSERT INTO ... DEFAULT VALUES`. An insert whose `data` has keys, none of which yields a column, throws. Both since 0.4.7.
+An insert with empty `data` inserts a row of defaults. On a table without `lastChangedBy` the statement is `INSERT INTO ... DEFAULT VALUES`, since 0.4.7. On a table with it, the statement starts with `INSERT INTO users ("lastChangedBy")` and writes that column alone.
+
+An insert whose `data` has keys, none of which yields a column, throws `No valid columns provided for insert operation.` An update with no column from its `data` throws `No valid columns provided for update operation.` `lastChangedBy` is written by the library, so it does not count. Before 0.5.0 a table with that column got it written alone in both cases.
 
 ## `returnField`
 
@@ -110,7 +128,9 @@ Since 0.4.7 a name must be a column of the table definition. Anything else throw
 
 `update` needs a `where` object. An empty one throws, unless `allowUpdateAll: true` is set.
 
-`where` may use any column of the table definition and every operator of [Filters](filters.md#operators). `allowedColumns` governs only what is written. An unknown `where` key throws.
+`where` may use any column of the table definition, with the filter operators of [Filters](filters.md#operators): `.not`, `.like`, `.in`, `.null`, `.startDate` and `.endDate`. `allowedColumns` governs only what is written. A key that is not a column throws, and `update` has no `ignoreUnknownKeys`.
+
+An update takes filters only. Since 0.5.0 a sort key throws `Invalid where key for update: <key>. An update takes filters, not a sort key.`, and `limit` and `offset` throw `Unknown column in query parameters: limit`.
 
 Since 0.5.0 `update` takes no `predefinedSQL`. PostgreSQL rejects two commands in one prepared statement, so that option never worked.
 
@@ -152,7 +172,7 @@ await usersTable
 
 ## Limits and failure modes
 
-- Bad input throws `QueryInputError` when the query is built: a missing `allowedColumns`, a column in `allowedColumns` that the definition lacks, a bad `returnField`, a bad `onConflict` target, an empty `where`, an insert whose data has keys and yields no column, or an update with no column left to write.
+- Bad input throws `QueryInputError` when the query is built: a missing `allowedColumns` or `data`, a column in `allowedColumns` that the definition lacks, a bad `returnField`, a bad `onConflict` target, `onConflict: true` with no primary key, an empty `where`, a sort or paging key in the `where` of an update, an insert whose data has keys and yields no column, or an update with no column left to write.
 - Errors from PostgreSQL pass through unchanged, with their `code`. A unique violation has code `23505`.
 - `onConflict: {target}` needs a unique constraint or unique index on exactly those columns. Without one, PostgreSQL rejects the statement with code `42P10`.
 - A `null` for a `NOT NULL` column is rejected by PostgreSQL with code `23502`, even when the column has a default.
