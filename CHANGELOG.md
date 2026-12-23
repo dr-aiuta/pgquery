@@ -32,6 +32,7 @@ New column types, each with its TypeScript type:
 Breaking changes:
 
 - TypeScript types only: the column types above used to accept any value. A value of another type, or `null`, no longer compiles for those columns.
+- TypeScript types only: `NUMERIC` is `string | number`. It was `number`, but node-postgres returns it as a string. Convert a value before you calculate with it.
 - The package has an `exports` map. Only `pg-lightquery` and `pg-lightquery/schema` can be imported. An import of any other path inside the package, such as `pg-lightquery/dist/...`, fails.
 - A string `default` in a table definition is a literal. Wrap an expression in `sqlExpression(...)`. Exactly `now()`, `CURRENT_TIMESTAMP`, `CURRENT_DATE` and `gen_random_uuid()`, in any case, are still read as expressions. No query reads `default`, so this affects only the schema tools.
 
