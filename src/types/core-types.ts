@@ -8,7 +8,7 @@ export type ColumnTypeMapping = {
 	SMALLINT: number;
 	INTEGER: number;
 	BIGINT: string | number; // node-postgres returns BIGINT as a string by default to avoid precision loss
-	NUMERIC: number;
+	NUMERIC: string | number; // node-postgres returns NUMERIC as a string by default to keep its precision
 	REAL: number;
 	'DOUBLE PRECISION': number;
 	BOOLEAN: boolean;
