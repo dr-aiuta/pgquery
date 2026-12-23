@@ -4,6 +4,24 @@
 	"description": "postgres module",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./schema": {
+			"types": "./dist/schema/index.d.ts",
+			"default": "./dist/schema/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"typesVersions": {
+		"*": {
+			"schema": [
+				"dist/schema/index.d.ts"
+			]
+		}
+	},
 	"files": [
 		"dist"
 	],
