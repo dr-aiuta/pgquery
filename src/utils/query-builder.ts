@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * Builds the SQL text of an INSERT and of an UPDATE from column names and values that were already checked.
+ *
+ * Responsibilities:
+ * - Write the INSERT, with DEFAULT VALUES for an empty column list and the ON CONFLICT clause of an upsert.
+ * - Write the UPDATE, and renumber the placeholders of its WHERE clause after those of SET.
+ *
+ * Boundaries:
+ * - The RETURNING clause lives in `returning-clause.ts`, and is exported from here too.
+ * - Column checks happen before this file is called, in `core/database-operations.ts`.
+ */
+
 import {ColumnDefinition} from '../types/core-types';
 import {UniqueArray} from '../types/utility-types';
 import {returningClause} from './returning-clause';

@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * The chained builder that `EnhancedTableBase` creates. A step can name a registered table in place of an instance.
+ *
+ * Responsibilities:
+ * - Add insert and update steps for a table looked up by name in the registry.
+ * - Override the steps of `ChainedInsertBuilder` so that each returns this class, and the chain keeps its methods.
+ *
+ * Boundaries:
+ * - Building a step and assembling the SQL live in `utils/chained-insert-builder.ts` and the files beside it.
+ * - The registry lives in `related-tables-registry.ts`.
+ */
+
 import {DatabaseOperations} from './database-operations';
 import {SchemaToData} from '../types/core-types';
 import {ChainedInsertBuilder, InsertStepOptions, UpdateStepOptions} from '../utils/chained-insert-builder';

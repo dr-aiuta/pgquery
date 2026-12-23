@@ -1,3 +1,19 @@
+/**
+ * Purpose:
+ * Turns a `where` object into the WHERE, ORDER BY, LIMIT and OFFSET clause of a query, with its values.
+ *
+ * Responsibilities:
+ * - Check each key: its operator against the supported ones, and its column against the allow-list.
+ * - Check `limit` and `offset`, and apply the limit ceiling of the table.
+ * - Assemble the clause in a fixed order, with the values in the order of their placeholders.
+ *
+ * Boundaries:
+ * - The SQL of each operator is written in `utils/helpers.ts`.
+ * - It does not decide which columns are allowed. The caller passes the list.
+ *
+ * Invariants: a column name reaches the SQL text only after the allow-list or the identifier pattern accepted it.
+ */
+
 import handleSQLQueryParts from '../utils/helpers';
 import {QueryInputError} from '../utils/query-input-error';
 

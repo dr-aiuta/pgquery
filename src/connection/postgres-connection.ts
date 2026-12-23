@@ -1,3 +1,20 @@
+/**
+ * Purpose:
+ * The single connection pool of the library, and the one place where a statement is sent to PostgreSQL.
+ *
+ * Responsibilities:
+ * - Create the pool once, hand out the instance and close it.
+ * - Send one statement, or several inside one transaction on one client.
+ * - Report each statement to the logger: SQL text, duration and row count.
+ *
+ * Boundaries:
+ * - It builds no SQL. The table classes and the builders do, and pass the text and the values here.
+ * - It wraps no error. An error from PostgreSQL is rethrown unchanged.
+ *
+ * Side effects: opens connections to the database and runs statements on them.
+ * Invariants: the logger never receives a bound value.
+ */
+
 import {Pool, PoolClient, PoolConfig, QueryResult} from 'pg';
 import {QueryObject} from '../utils/query-utils';
 

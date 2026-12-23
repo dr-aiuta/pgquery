@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * The SQL of each filter operator: one function per operator, called by the query constructor.
+ *
+ * Responsibilities:
+ * - Write the condition of an equality, `not`, `like`, `in`, `null`, date range or JSON key filter.
+ * - Write the sort key of `orderBy`.
+ * - Reject a bad value of an operator, such as a sort direction or an oversized `in` list.
+ *
+ * Boundaries:
+ * - It does not check a column name. `core/query-constructor.ts` does that before it calls a function here.
+ */
+
 import {QueryInputError} from './query-input-error';
 
 interface HandleSQLQueryBy {

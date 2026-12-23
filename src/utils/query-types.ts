@@ -1,3 +1,15 @@
+/**
+ * Purpose:
+ * The shapes of a query, of its result and of the options of each operation.
+ *
+ * Responsibilities:
+ * - Declare `QueryObject`, the SQL text and the values that every operation returns.
+ * - Declare the options of insert, select, update and of a select over predefined SQL.
+ *
+ * Boundaries:
+ * - Types only. `query-utils.ts` exports them again, for the code that imports them from that path.
+ */
+
 import {SchemaToData} from '../types/core-types';
 import {ColumnDefinition} from '../types/core-types';
 import {QueryParams} from '../types/core-types';

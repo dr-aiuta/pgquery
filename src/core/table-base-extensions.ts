@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * `EnhancedTableBase`, a table base class with a registry of related tables for chained inserts and updates.
+ *
+ * Responsibilities:
+ * - Register related tables under a name, and hand them out.
+ * - Create the chained builder that reads tables from that registry.
+ *
+ * Boundaries:
+ * - The registry lives in `related-tables-registry.ts`, and the builder in `enhanced-chained-insert-builder.ts`.
+ * - Both are exported from here too, for the code that imports them from this path.
+ */
+
 import {TableBase} from './table-base';
 import {DatabaseOperations} from './database-operations';
 import {TableDefinition} from '../types/core-types';

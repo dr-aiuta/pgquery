@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * A registry of the related tables of a table class, by name.
+ *
+ * Responsibilities:
+ * - Store the `DatabaseOperations` of each registered table.
+ * - Create it from the table definition when the caller gives none.
+ * - Return a table by name, and throw when the name was never registered.
+ *
+ * Boundaries:
+ * - It runs no query. The chained builder in `enhanced-chained-insert-builder.ts` uses the tables it returns.
+ */
+
 import {DatabaseOperations} from './database-operations';
 import {TableDefinition} from '../types/core-types';
 

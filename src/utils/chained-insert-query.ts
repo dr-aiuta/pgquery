@@ -1,3 +1,17 @@
+/**
+ * Purpose:
+ * Assembles the steps of a chain into one WITH query.
+ *
+ * Responsibilities:
+ * - Give each step its own name in the WITH list, inserts first and updates after.
+ * - Renumber the placeholders of each step so that all the values form one list.
+ * - Add the final SELECT, from the named step or from the first one.
+ *
+ * Boundaries:
+ * - Writing a reference into a statement lives in `chained-insert-references.ts`.
+ * - It runs nothing. `chained-insert-builder.ts` executes the query.
+ */
+
 import {QueryObject} from './query-utils';
 import {InsertStep, UpdateStep} from './chained-insert-steps';
 import {injectReference, injectUpdateReference} from './chained-insert-references';

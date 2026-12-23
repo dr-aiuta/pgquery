@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * The steps of a chain: their options, their shape, and the functions that build one from a table and its data.
+ *
+ * Responsibilities:
+ * - Declare the options of an insert step and of an update step.
+ * - Build the query of a step through the table's own insert or update, so that every column check applies.
+ * - Record the reference of a step that takes one column from a previous step.
+ *
+ * Boundaries:
+ * - A step holds a finished query. The reference is written into the SQL later, in `chained-insert-references.ts`.
+ */
+
 import {QueryObject, AllowedColumns, OnConflict} from './query-utils';
 import {SchemaToData} from '../types/core-types';
 import {DatabaseOperations} from '../core/database-operations';

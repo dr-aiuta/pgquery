@@ -1,3 +1,18 @@
+/**
+ * Purpose:
+ * The operations of one table that the table classes and the chained builder call. This file adds the writes.
+ *
+ * Responsibilities:
+ * - Build an INSERT, with its conflict target and its RETURNING clause.
+ * - Build an UPDATE, which needs a WHERE clause unless `allowUpdateAll` is set.
+ *
+ * Boundaries:
+ * - Reads live in `database-read-operations.ts`, which this class extends.
+ * - The SQL text of a write is assembled in `utils/query-builder.ts`.
+ *
+ * Invariants: a key of `data` outside `allowedColumns` never reaches the SQL text.
+ */
+
 import * as queryUtils from '../utils/query-utils';
 import * as queryBuilder from '../utils/query-builder';
 import * as queryExecutor from '../utils/query-executor';

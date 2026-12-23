@@ -1,3 +1,17 @@
+/**
+ * Purpose:
+ * What the read and the write operations of a table share: the table definition and the checks on column lists.
+ *
+ * Responsibilities:
+ * - Hold the table name, the columns, the primary key and the limit ceiling.
+ * - Check and expand `allowedColumns`, and build the column list of a SELECT.
+ * - Wrap predefined SQL as a subquery, and resolve the conflict target of an upsert.
+ * - Collect statements into a transaction.
+ *
+ * Boundaries:
+ * - It builds no statement of its own. `database-read-operations.ts` and `database-operations.ts` do.
+ */
+
 import * as queryExecutor from '../utils/query-executor';
 import * as arrayUtils from '../utils/array-utils';
 import * as classUtils from '../utils/class-utils';

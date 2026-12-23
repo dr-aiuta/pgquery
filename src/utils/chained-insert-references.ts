@@ -1,4 +1,17 @@
 /**
+ * Purpose:
+ * Writes a reference to a previous step into the INSERT or UPDATE of a chain step.
+ *
+ * Responsibilities:
+ * - Add the referenced column to an INSERT, with a subquery on the previous step as its value.
+ * - Add the referenced column to the SET clause of an UPDATE in the same way.
+ *
+ * Boundaries:
+ * - It parses the SQL text that the library built for the step. It is not a general SQL parser.
+ * - The values of the statement are left as they are. A reference adds no placeholder.
+ */
+
+/**
  * Inject a CTE reference into the UPDATE statement
  */
 export function injectUpdateReference(

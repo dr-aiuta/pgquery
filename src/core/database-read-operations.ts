@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * The read operations of a table: `select`, and `selectWithCustomSchema` for predefined SQL with its own columns.
+ *
+ * Responsibilities:
+ * - Check the columns a caller may filter on, and build the WHERE, ORDER BY and paging clause.
+ * - Build the SELECT, or wrap the predefined SQL, and return the query with its `execute` function.
+ *
+ * Boundaries:
+ * - The column checks it calls live in `database-operations-base.ts`.
+ * - The clause itself is built in `query-constructor.ts`. Writes live in `database-operations.ts`.
+ */
+
 import * as queryExecutor from '../utils/query-executor';
 import * as arrayUtils from '../utils/array-utils';
 import {SchemaToData, ColumnTypeMapping} from '../types/core-types';

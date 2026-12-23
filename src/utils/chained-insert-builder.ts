@@ -1,3 +1,15 @@
+/**
+ * Purpose:
+ * The public builder of a chain: several inserts and updates sent as one statement.
+ *
+ * Responsibilities:
+ * - Collect the steps of a chain in order, and the final select.
+ * - Return the combined query with its `execute` function.
+ *
+ * Boundaries:
+ * - A step is built in `chained-insert-steps.ts`. The SQL is assembled in `chained-insert-query.ts`.
+ */
+
 import {QueryObject} from './query-utils';
 import {SchemaToData} from '../types/core-types';
 import {DatabaseOperations} from '../core/database-operations';

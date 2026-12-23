@@ -1,3 +1,16 @@
+/**
+ * Purpose:
+ * The base class that an application extends to write one table class per model.
+ *
+ * Responsibilities:
+ * - Create the `DatabaseOperations` of the table and keep it as the protected `db`.
+ * - Offer insert, select, selectWithCustomSchema, update and transaction to the subclass as protected methods.
+ *
+ * Boundaries:
+ * - It builds no SQL. Each method forwards to `database-operations.ts`.
+ * - Chains over several tables live in `table-base-extensions.ts`.
+ */
+
 import {TableDefinition} from '../types/core-types';
 import {ColumnDefinition, SchemaToData, ColumnTypeMapping, QueryParams} from '../types/core-types';
 import {QueryArrayResult, QueryResultRow} from 'pg';

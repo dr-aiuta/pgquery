@@ -1,3 +1,17 @@
+/**
+ * Purpose:
+ * Prepares the data of a write, and renumbers placeholders.
+ *
+ * Responsibilities:
+ * - Pick the columns and values of an insert or an update from the data and the allowed columns.
+ * - Prepare the assignments of an upsert.
+ * - Shift or find the placeholder numbers of an SQL text.
+ *
+ * Boundaries:
+ * - The types of queries and options live in `query-types.ts`, and are exported from here too.
+ * - The SQL text of a write is built in `query-builder.ts`.
+ */
+
 import {SchemaToData} from '../types/core-types';
 import {ColumnDefinition} from '../types/core-types';
 import {UniqueArray} from '../types/utility-types';

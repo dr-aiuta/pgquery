@@ -1,3 +1,17 @@
+/**
+ * Purpose:
+ * Sends a built query through the connection and returns its rows.
+ *
+ * Responsibilities:
+ * - Run a select, an insert or an update, and return the rows.
+ * - Run a list of queries as one transaction.
+ *
+ * Boundaries:
+ * - The pool and the transaction itself live in `connection/postgres-connection.ts`.
+ *
+ * Side effects: every function here reaches the database.
+ */
+
 import dbpg from '../connection/postgres-connection';
 import {SchemaToData} from '../types/core-types';
 import {QueryObject} from './query-utils';
