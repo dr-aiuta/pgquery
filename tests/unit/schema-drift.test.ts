@@ -115,6 +115,40 @@ describe('checkSchemaDrift', () => {
 		expect(report.issues).toEqual([]);
 	});
 
+	it('expects an auto increment column to be NOT NULL, whether it is a key or not', async () => {
+		// A serial column and an identity column are always NOT NULL. The definition does not have to say so.
+		const table: TableDefinition<any> = {
+			tableName: 'counters',
+			schema: {
+				columns: {
+					seq: {type: 'INTEGER', autoIncrement: true},
+					ticket: {type: 'INTEGER', autoIncrement: true},
+				},
+			},
+		};
+		const identity = column({
+			table_name: 'counters',
+			column_name: 'seq',
+			data_type: 'integer',
+			is_nullable: 'NO',
+			is_identity: 'YES',
+		});
+		const serial = column({
+			table_name: 'counters',
+			column_name: 'ticket',
+			data_type: 'integer',
+			is_nullable: 'NO',
+			column_default: "nextval('counters_ticket_seq'::regclass)",
+		});
+
+		expect((await checkSchemaDrift([table], fakeQuery({columns: [identity, serial]}))).issues).toEqual([]);
+
+		// A nullable column is still reported, because the definition asks for auto increment.
+		const nullable = column({table_name: 'counters', column_name: 'seq', data_type: 'integer'});
+		const report = await checkSchemaDrift([table], fakeQuery({columns: [nullable, serial]}));
+		expect(report.issues.map((issue) => issue.kind)).toEqual(['nullability_mismatch', 'auto_increment_mismatch']);
+	});
+
 	it('compares enum values regardless of order and queries labels for used and expected enum types', async () => {
 		const table: TableDefinition<any> = {
 			tableName: 'posts',

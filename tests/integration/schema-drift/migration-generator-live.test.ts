@@ -318,12 +318,32 @@ describeLive('generateMigration against a live database', () => {
 
 		const draft = await generateMigration([users], {query});
 		expect(draft.steps).toEqual([
-			{sql: `ALTER TYPE "gen_test"."user_status" ADD VALUE IF NOT EXISTS 'archived'`, review: false},
+			{
+				sql: `ALTER TYPE "gen_test"."user_status" ADD VALUE IF NOT EXISTS 'archived'`,
+				review: false,
+				note: expect.stringMatching(/^A new enum label cannot be used in the transaction that adds it\./),
+			},
 			{sql: 'ALTER TABLE "gen_test"."users" ADD COLUMN "status" "gen_test"."user_status"', review: false},
 		]);
 
 		for (const step of draft.steps) await client.query(step.sql);
 		expect((await checkSchemaDrift([users], {query})).issues).toEqual([]);
+	});
+
+	it('leaves no drift for an auto increment column that is not a key', async () => {
+		await client.query('CREATE SCHEMA gen_test');
+		const counters = table('gen_test.counters', {
+			name: {type: 'TEXT'},
+			seq: {type: 'INTEGER', autoIncrement: true},
+		});
+
+		const draft = await generateMigration([counters], {query});
+		expect(draft.needsReview).toBe(false);
+		for (const step of draft.steps) await client.query(step.sql);
+
+		// An identity column is NOT NULL. The definition does not have to say so.
+		expect((await checkSchemaDrift([counters], {query})).issues).toEqual([]);
+		expect(await generateMigration([counters], {query})).toMatchObject({hasChanges: false, steps: []});
 	});
 
 	it('writes string defaults as literals, the compatibility list as expressions, and null as no default', async () => {

@@ -4,6 +4,8 @@ import {
 	compareWithCatalog,
 	enumTypeFor,
 	enumValues,
+	expectsNotNull,
+	FK_ACTIONS,
 	hasDefinedDefault,
 	key,
 	parseTableName,
@@ -123,10 +125,32 @@ export function defaultToSql(value: unknown): string {
 	return quoteLiteral(JSON.stringify(value));
 }
 
+/**
+ * A length, a precision or a scale is written into the SQL text as it is, so it must be an integer.
+ * TypeScript already says so. A definition written in JavaScript could hold anything.
+ */
+function integerOf(kind: string, value: unknown): number {
+	if (typeof value !== 'number' || !Number.isInteger(value)) {
+		throw new Error(`${kind} must be an integer. Got ${printable(String(value))}.`);
+	}
+	return value;
+}
+
+/** A referential action is written into the SQL text as it is, so it must be one of the five PostgreSQL knows. */
+function foreignKeyAction(kind: string, value: unknown): string {
+	const actions: string[] = Object.values(FK_ACTIONS);
+	if (typeof value !== 'string' || !actions.includes(value)) {
+		throw new Error(`${kind} must be one of ${actions.join(', ')}. Got ${printable(String(value))}.`);
+	}
+	return value;
+}
+
 function columnType(table: QualifiedName, column: string, def: ColumnDefinition): string {
 	if (def.type === 'ENUM') return quoteName(enumTypeFor(table, column, def));
-	if (def.type === 'VARCHAR' && def.length !== undefined) return `varchar(${def.length})`;
-	if (def.type === 'NUMERIC' && def.precision !== undefined) return `numeric(${def.precision}, ${def.scale ?? 0})`;
+	if (def.type === 'VARCHAR' && def.length !== undefined) return `varchar(${integerOf('VARCHAR length', def.length)})`;
+	if (def.type === 'NUMERIC' && def.precision !== undefined) {
+		return `numeric(${integerOf('NUMERIC precision', def.precision)}, ${integerOf('NUMERIC scale', def.scale ?? 0)})`;
+	}
 	return sqlDataType(def.type);
 }
 
@@ -134,8 +158,8 @@ function referenceSql(def: ColumnDefinition, defaultSchema: string): string {
 	const ref = def.references!;
 	return [
 		`REFERENCES ${quoteName(parseTableName(ref.table, defaultSchema))} (${quoteIdent(ref.column)})`,
-		ref.onDelete && `ON DELETE ${ref.onDelete}`,
-		ref.onUpdate && `ON UPDATE ${ref.onUpdate}`,
+		ref.onDelete && `ON DELETE ${foreignKeyAction('onDelete', ref.onDelete)}`,
+		ref.onUpdate && `ON UPDATE ${foreignKeyAction('onUpdate', ref.onUpdate)}`,
 	]
 		.filter(Boolean)
 		.join(' ');
@@ -155,6 +179,8 @@ function columnSql(table: QualifiedName, column: string, def: ColumnDefinition, 
 // ---------- step generation ----------
 
 const PENDING_NOTE = 'Depends on a table, column or enum type that is only created in a review step.';
+const NEW_LABEL_NOTE =
+	'A new enum label cannot be used in the transaction that adds it. If a later step uses it, for example as a default, run this step in a migration of its own.';
 
 interface PlannedForeignKey {
 	table: QualifiedName;
@@ -207,7 +233,7 @@ class StepList {
 		const typeKey = key(type.schema, type.table);
 		if (this.catalog.enumLabels.has(typeKey)) {
 			for (const sql of this.missingLabelStatements(type, enumValues(def))) {
-				this.types.push({sql, review: false});
+				this.types.push({sql, review: false, note: NEW_LABEL_NOTE});
 			}
 			return true;
 		}
@@ -449,7 +475,7 @@ export function buildSteps(
 				const inDb = catalog.enumLabels.get(typeKey) ?? [];
 				const defined = enumValues(def);
 				for (const sql of steps.missingLabelStatements(typeName, defined)) {
-					add(sql);
+					add(sql, NEW_LABEL_NOTE);
 				}
 				const removed = inDb.filter((v) => !defined.includes(v));
 				if (removed.length > 0) {
@@ -509,7 +535,7 @@ export function buildSteps(
 				// Dropping a primary key keeps NOT NULL, so release it where the definition wants the column nullable
 				for (const column of currentKeyColumns) {
 					const columnDef = table.columns[column];
-					if (columnDef && !columnDef.primaryKey && !columnDef.notNull) {
+					if (columnDef && !expectsNotNull(columnDef)) {
 						statements.push(`ALTER TABLE ${t} ALTER COLUMN ${quoteIdent(column)} DROP NOT NULL`);
 					}
 				}

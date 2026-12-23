@@ -135,9 +135,18 @@ describe('a new column on an existing enum type', () => {
 		const draft = await generateMigration([table], {query});
 
 		expect(draft.steps).toEqual([
-			{sql: `ALTER TYPE "public"."user_status" ADD VALUE IF NOT EXISTS 'archived'`, review: false},
+			{
+				sql: `ALTER TYPE "public"."user_status" ADD VALUE IF NOT EXISTS 'archived'`,
+				review: false,
+				note: expect.stringMatching(/^A new enum label cannot be used in the transaction that adds it\./),
+			},
 			{sql: 'ALTER TABLE "public"."users" ADD COLUMN "previousStatus" "public"."user_status"', review: false},
 		]);
+		// The note is a comment in front of the active step. The step itself still runs.
+		expect(draft.content).toContain(
+			"\t// A new enum label cannot be used in the transaction that adds it. If a later step uses it, for example as a default, run this step in a migration of its own.\n" +
+				'\tpgm.sql(`ALTER TYPE "public"."user_status" ADD VALUE IF NOT EXISTS \'archived\'`);'
+		);
 	});
 
 	it('adds nothing when the type already has every label', async () => {
@@ -185,6 +194,41 @@ describe('a new column on an existing enum type', () => {
 		expect(draft.steps.map((step) => step.sql)).toEqual([
 			`ALTER TYPE "public"."user_status" ADD VALUE IF NOT EXISTS 'archived'`,
 			'CREATE TABLE "public"."audits" (\n\t"status" "public"."user_status"\n)',
+		]);
+	});
+});
+
+describe('definition values that are written into the SQL text', () => {
+	const draftFor = (columns: Record<string, any>) =>
+		generateMigration([{tableName: 'odd', schema: {columns}}], {query: emptyCatalog});
+
+	it.each([
+		['VARCHAR length', {a: {type: 'VARCHAR', length: '5); DROP TABLE users; --'}}],
+		['NUMERIC precision', {a: {type: 'NUMERIC', precision: '10', scale: 2}}],
+		['NUMERIC scale', {a: {type: 'NUMERIC', precision: 10, scale: 2.5}}],
+	])('rejects a %s that is not an integer', async (kind, columns) => {
+		await expect(draftFor(columns)).rejects.toThrow(`${kind} must be an integer`);
+	});
+
+	it('rejects a foreign key action that PostgreSQL does not know', async () => {
+		const columns = (action: Record<string, string>) => ({
+			userId: {type: 'INTEGER', references: {table: 'users', column: 'id', ...action}},
+		});
+
+		await expect(draftFor(columns({onDelete: 'CASCADE; DROP TABLE users'}))).rejects.toThrow('onDelete must be one of');
+		await expect(draftFor(columns({onUpdate: 'cascade'}))).rejects.toThrow('onUpdate must be one of');
+	});
+
+	it('writes valid sizes and actions as before', async () => {
+		const draft = await draftFor({
+			code: {type: 'VARCHAR', length: 50},
+			price: {type: 'NUMERIC', precision: 10, scale: 2},
+			userId: {type: 'INTEGER', references: {table: 'users', column: 'id', onDelete: 'SET NULL', onUpdate: 'NO ACTION'}},
+		});
+
+		expect(draft.steps.map((step) => step.sql)).toEqual([
+			'CREATE TABLE "public"."odd" (\n\t"code" varchar(50),\n\t"price" numeric(10, 2),\n\t"userId" integer\n)',
+			'ALTER TABLE "public"."odd" ADD FOREIGN KEY ("userId") REFERENCES "public"."users" ("id") ON DELETE SET NULL ON UPDATE NO ACTION',
 		]);
 	});
 });
