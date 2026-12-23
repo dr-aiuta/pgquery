@@ -20,6 +20,18 @@ If a task needs such material, keep it outside the repository and say where it i
 
 If any of it is already in a file, a commit, a branch or a pull request, stop and tell the user before pushing. Removing it from the latest commit does not remove it from the history.
 
+## Rules, skills and the push hook
+
+This file is the canonical rule file. `AGENTS.md` points here.
+
+- `.claude/rules/` holds one rule per file. The rules apply to every change, and each one closes with a review checklist.
+  - `commits-and-prs.md`: commit messages, branches and pull request descriptions.
+  - `tests.md`: where a test lives, when a change needs one and what a test proves.
+  - `agent-quality-protocol.md`: the steps an agent follows when it edits code, commits or pushes.
+  - `stop-and-ask.md`: the decisions an agent does not take alone, and the actions that cannot be undone.
+- `.claude/skills/` holds two skills. `/pre-review-gate` runs the checks and scans the diff before a pull request. `/review-pr` reviews a pull request or the current branch.
+- `.claude/hooks/pre-push-gate.cjs` runs before every `git push`, `gh pr create` and `gh pr ready` that Claude Code issues. It refuses the command while a check of `.github/workflows/ci.yml` fails. `.claude/settings.json` wires it.
+
 ## Checks
 
 Run both before a commit:

@@ -116,3 +116,7 @@ dist/
 
 # Maintainer plans are private. They are kept outside this repository.
 docs/plans/
+
+# Claude Code: other checkouts of this repository, and personal settings
+.claude/worktrees/
+.claude/settings.local.json
