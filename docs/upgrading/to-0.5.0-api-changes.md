@@ -82,9 +82,9 @@ Part of [Upgrading to 0.5.0](to-0.5.0.md). Read "Before you start" there first.
 - **Change it.** Usually nothing. Code that skipped the query for an empty list can drop that guard. Code that reads `.query.values` now finds one array where it found one value per item.
 - **Check it.** A call with an empty list returns no rows.
 
-## 9. The library no longer logs
+## 9. The library no longer logs every statement
 
-- **What changed.** The library prints nothing. Before, it wrote `Executed Query` for every statement and a `[SLOW ...]` line, with bound values, for slow ones.
+- **What changed.** The library prints nothing for a statement that succeeds. Before, it wrote `Executed Query` for every statement and a `[SLOW ...]` line, with bound values, for slow ones. A failed statement is still logged through `mocklogs`, as in 0.4.7. The extra `Transaction Error:` line of a failed transaction is gone.
 - **Find it.** Check whether anything reads those lines: a log filter, an alert, a dashboard.
 - **Change it.** Pass a logger to `initialize`.
 

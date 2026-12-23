@@ -26,7 +26,7 @@ A modern, type-safe PostgreSQL query builder for Node.js with TypeScript support
 - **Transaction Builder**: Fluent interface for multi-query transactions
 - **Chained Insert/Update Builder**: Type-safe CTE operations for complex multi-table operations
 - **Optional Audit Fields**: Automatic `lastChangedBy` tracking with configurable defaults
-- **Minimal Dependencies**: Only 2 dependencies, `pg` and `uuid`
+- **Minimal Dependencies**: Only 3 dependencies: `pg`, `mocklogs` and `uuid`
 
 ## Installation
 
@@ -143,7 +143,7 @@ describe('User Operations', () => {
 
 ## Performance & Dependencies
 
-- **Minimal footprint**: Only 2 dependencies (`pg`, `uuid`)
+- **Minimal footprint**: Only 3 dependencies (`pg`, `mocklogs`, `uuid`)
 - **Parameterized queries**: Built-in SQL injection protection
 - **Efficient execution**: Deferred execution prevents unnecessary queries
 - **TypeScript optimized**: Full type inference and checking

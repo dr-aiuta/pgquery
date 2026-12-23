@@ -6,17 +6,19 @@
  * - Create the pool once, hand out the instance and close it.
  * - Send one statement, or several inside one transaction on one client.
  * - Report each statement to the logger: SQL text, duration and row count.
+ * - Log a failed statement through mocklogs: its message always, its stack in development.
  *
  * Boundaries:
  * - It builds no SQL. The table classes and the builders do, and pass the text and the values here.
  * - It wraps no error. An error from PostgreSQL is rethrown unchanged.
  * - The shapes of the options and of the logger entry live in `connection-options.ts`.
  *
- * Side effects: opens connections to the database and runs statements on them.
+ * Side effects: opens connections to the database and runs statements on them. A failed statement prints one line.
  * Invariants: the logger never receives a bound value.
  */
 
 import {Pool, PoolClient, PoolConfig, QueryResult} from 'pg';
+import {loggerMock} from 'mocklogs';
 import {QueryObject} from '../utils/query-utils';
 import {ConnectionOptions, QueryLogger} from './connection-options';
 
@@ -98,6 +100,15 @@ class PostgresConnection {
 		const client = await this.pool.connect();
 		try {
 			return await this.run(text, () => client.query(text, queryParams));
+		} catch (e: unknown) {
+			// A failed statement is logged through mocklogs, as before 0.5.0: the message always, the stack in development.
+			if (e instanceof Error) {
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'Error: %s', e.message]});
+				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', 'Error: %s', e.stack]});
+			} else {
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'Error: Unknown error']});
+			}
+			throw e;
 		} finally {
 			client.release();
 		}
@@ -137,20 +148,33 @@ class PostgresConnection {
 	async transaction(queries: QueryObject[]): Promise<QueryResult<any>[]>;
 	async transaction(text: any, queryParams: any): Promise<QueryResult<any>>;
 	async transaction(textOrQueries: any, queryParams?: any): Promise<QueryResult<any> | QueryResult<any>[]> {
-		if (Array.isArray(textOrQueries)) {
-			const queries: QueryObject[] = textOrQueries;
-			return this.runOnOneClient(async (client) => {
-				const collected: QueryResult<any>[] = [];
-				for (const queryObject of queries) {
-					collected.push(
-						await this.run(queryObject.sqlText, () => client.query(queryObject.sqlText, queryObject.values))
-					);
-				}
-				return collected;
-			});
-		}
+		try {
+			if (Array.isArray(textOrQueries)) {
+				const queries: QueryObject[] = textOrQueries;
+				return await this.runOnOneClient(async (client) => {
+					const collected: QueryResult<any>[] = [];
+					for (const queryObject of queries) {
+						collected.push(
+							await this.run(queryObject.sqlText, () => client.query(queryObject.sqlText, queryObject.values))
+						);
+					}
+					return collected;
+				});
+			}
 
-		return this.runOnOneClient((client) => this.run(textOrQueries, () => client.query(textOrQueries, queryParams)));
+			return await this.runOnOneClient((client) =>
+				this.run(textOrQueries, () => client.query(textOrQueries, queryParams))
+			);
+		} catch (e) {
+			// One log for the transaction, through mocklogs, as before 0.5.0.
+			if (e instanceof Error) {
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', e.message]});
+				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', 'error: %s', e.stack]});
+			} else {
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', 'Unknown error']});
+			}
+			throw e;
+		}
 	}
 
 	public static async query(text: any, queryParams?: any[]): Promise<QueryResult<any>> {

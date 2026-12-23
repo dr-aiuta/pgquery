@@ -49,13 +49,13 @@ Breaking changes. Each has a migration note, and a step in the upgrade guide:
 - `update` no longer takes `predefinedSQL`. Migration: run the update on its own, or send the whole statement through `PostgresConnection.query`. Guide step 6.
 - Predefined SQL is wrapped as a subquery when a filter, a sort key, a paging key or a column list is added. Filters apply to the columns of its result. The `alias` option is removed. Migration: remove `alias`, and filter on result column names. Guide step 7.
 - `<column>.in` sends one array parameter, `= ANY($n)`. An empty list returns no rows. More than 10,000 values throw. Migration: code that reads `.query.values` finds one array. Guide step 8.
-- The library no longer prints to the console. Migration: pass a logger to `initialize`. Guide step 9.
+- The library no longer prints a line for every statement, nor the bound values of a slow one. A failed statement is still logged through `mocklogs`. Migration: pass a logger to `initialize`. Guide step 9.
 - TypeScript types only: the column types above used to accept any value. A value of another type, or `null`, no longer compiles for those columns. Migration: fix the value's type, or remove the cast. Guide step 10.
 - TypeScript types only: `NUMERIC` is `string | number`. It was `number`, but node-postgres returns it as a string. Migration: convert a value before you calculate with it. Guide step 10.
 - The package has an `exports` map. Only `pg-lightquery` and `pg-lightquery/schema` can be imported. An import of any other path inside the package, such as `pg-lightquery/dist/...`, fails. Migration: import from one of the two entry points. Guide step 11.
 - A string `default` in a table definition is a literal. Exactly `now()`, `CURRENT_TIMESTAMP`, `CURRENT_DATE` and `gen_random_uuid()`, in any case, are still read as expressions. No query reads `default`, so this affects only the schema tools. Migration: wrap an expression in `sqlExpression(...)`. Guide step 12.
 
-Removed dependencies: `sql-ddl-to-json-schema`, `mocklogs` and `@types/json-schema`. The package now depends on `pg` and `uuid` only.
+Removed dependencies: `sql-ddl-to-json-schema` and `@types/json-schema`. The package now depends on `pg`, `mocklogs` and `uuid`.
 
 Projects on 0.0.x: see [docs/upgrading/from-0.0.x.md](docs/upgrading/from-0.0.x.md).
 

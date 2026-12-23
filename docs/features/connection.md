@@ -29,7 +29,9 @@ All of them are static.
 
 ## Logging
 
-Since 0.5.0 the library prints nothing by default. Before 0.5.0 it wrote a line to the console for every query, and it printed bound values for slow ones.
+Since 0.5.0 the library prints nothing for a statement that succeeds. Before 0.5.0 it wrote a line to the console for every query, and it printed bound values for slow ones.
+
+A statement that fails is still logged, as before 0.5.0. See [Failed statements](#failed-statements).
 
 Pass a logger to `initialize` to see what runs.
 
@@ -77,6 +79,18 @@ Three guarantees:
 - A logger that throws does not fail the query.
 
 A transaction reports each of its statements, with `BEGIN` and `COMMIT` or `ROLLBACK`.
+
+### Failed statements
+
+A failed statement is logged through `mocklogs`, with or without a logger. 0.4.7 does the same.
+
+- The error message is printed in every environment.
+- The stack is printed only when `NODE_ENV` is `development`.
+- A failed `query` call prints one line. A failed `transaction` call prints one line for the whole transaction.
+
+The message comes from PostgreSQL, and it can hold a value from the statement. `invalid input syntax for type integer: "abc"` is an example. The bound values themselves are never printed.
+
+The error is rethrown unchanged after it is logged.
 
 ## `end()`
 
@@ -133,3 +147,4 @@ const failed = usersTable.insertUser(['name', 'email'], {data: {name: 'Logged ag
 - `end()` does nothing when the connection was never initialized.
 - `end()` waits until every checked-out connection is back in the pool. Wait for running queries and transactions before calling it.
 - The logger runs inside the query call. Keep it fast.
+- A failed statement prints its error message in every environment, through `mocklogs`. The message can hold a value from the statement.

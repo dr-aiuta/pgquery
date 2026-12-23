@@ -27,7 +27,7 @@ export interface QueryLogEntry {
 export type QueryLogger = (entry: QueryLogEntry) => void;
 
 export interface ConnectionOptions {
-	/** Called once for every statement the library sends. Without it the library prints nothing. */
+	/** Called once for every statement the library sends. Without it only a failed statement is logged, by mocklogs. */
 	logger?: QueryLogger;
 	/** A statement that takes this long, in milliseconds, is reported with slow: true. Defaults to 2000. */
 	slowQueryMs?: number;
