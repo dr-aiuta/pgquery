@@ -90,7 +90,9 @@ class PostgresConnection {
 		}
 		const sqlText = typeof text === 'string' ? text : String(text?.text ?? '');
 		try {
-			this.logger({sqlText, durationMs, rowCount, slow: durationMs >= this.slowQueryMs, failed});
+			const entry = {sqlText, durationMs, rowCount, slow: durationMs >= this.slowQueryMs, failed};
+			// An async logger returns a promise. Its rejection is taken here, so it never becomes an unhandled one.
+			Promise.resolve(this.logger(entry)).catch(() => undefined);
 		} catch (loggerError) {
 			// A failing logger must not fail the query.
 		}
@@ -103,8 +105,8 @@ class PostgresConnection {
 		} catch (e: unknown) {
 			// A failed statement is logged through mocklogs, as before 0.5.0: the message always, the stack in development.
 			if (e instanceof Error) {
-				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'Error: %s', e.message]});
-				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', 'Error: %s', e.stack]});
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', `Error: ${e.message}`]});
+				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', `Error: ${e.stack}`]});
 			} else {
 				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'Error: Unknown error']});
 			}
@@ -168,10 +170,10 @@ class PostgresConnection {
 		} catch (e) {
 			// One log for the transaction, through mocklogs, as before 0.5.0.
 			if (e instanceof Error) {
-				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', e.message]});
-				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', 'error: %s', e.stack]});
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', `error: ${e.message}`]});
+				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', `error: ${e.stack}`]});
 			} else {
-				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', 'Unknown error']});
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: Unknown error']});
 			}
 			throw e;
 		}

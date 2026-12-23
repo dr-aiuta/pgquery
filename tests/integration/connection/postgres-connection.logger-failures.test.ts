@@ -88,6 +88,24 @@ describe('PostgresConnection', () => {
 			expect(JSON.stringify(logger.mock.calls)).not.toContain(secret);
 		});
 
+		it('does not leave an unhandled rejection when an async logger rejects', async () => {
+			const unhandled = jest.fn();
+			process.on('unhandledRejection', unhandled);
+			connect({
+				logger: async () => {
+					throw new Error('log sink is down');
+				},
+			});
+
+			const result = await PostgresConnection.query('SELECT 1');
+			// Node reports an unhandled rejection after the microtasks of the turn have run.
+			await new Promise((resolve) => setImmediate(resolve));
+			process.off('unhandledRejection', unhandled);
+
+			expect(result.rowCount).toBe(2);
+			expect(unhandled).not.toHaveBeenCalled();
+		});
+
 		it('marks a statement as slow from slowQueryMs, which defaults to 2000', async () => {
 			const clock = jest.spyOn(Date, 'now');
 

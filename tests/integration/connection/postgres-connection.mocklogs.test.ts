@@ -78,8 +78,8 @@ describe('PostgresConnection', () => {
 			await expect(PostgresConnection.query('SELECT broken', [secret])).rejects.toBe(failure);
 
 			expect(mocklog.mock.calls).toEqual([
-				[{forceLog: true, message: ['databases.postgres.queries.query', 'Error: %s', 'syntax error']}],
-				[{forceLog: false, message: ['databases.postgres.queries.query', 'Error: %s', failure.stack]}],
+				[{forceLog: true, message: ['databases.postgres.queries.query', 'Error: syntax error']}],
+				[{forceLog: false, message: ['databases.postgres.queries.query', `Error: ${failure.stack}`]}],
 			]);
 			// Jest does not run as development, so only the forced line reaches the console.
 			expect(console.log).toHaveBeenCalledTimes(1);
@@ -99,8 +99,8 @@ describe('PostgresConnection', () => {
 			await expect(run).rejects.toBe(failure);
 
 			expect(mocklog.mock.calls).toEqual([
-				[{forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', 'syntax error']}],
-				[{forceLog: false, message: ['databases.postgres.queries.query', 'error: %s', failure.stack]}],
+				[{forceLog: true, message: ['databases.postgres.queries.query', 'error: syntax error']}],
+				[{forceLog: false, message: ['databases.postgres.queries.query', `error: ${failure.stack}`]}],
 			]);
 			expect(JSON.stringify((console.log as jest.Mock).mock.calls)).not.toContain(secret);
 		});
