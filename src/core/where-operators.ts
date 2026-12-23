@@ -11,7 +11,7 @@
  * - It does not check a column name. `core/query-constructor.ts` does that before it calls a function here.
  */
 
-import {QueryInputError} from './query-input-error';
+import {QueryInputError} from '../utils/query-input-error';
 
 interface HandleSQLQueryBy {
 	jsonField: (field: string, value: object, whereConditions: string[], queryValues: any[]) => void;

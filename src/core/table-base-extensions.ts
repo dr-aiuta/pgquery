@@ -7,15 +7,15 @@
  * - Create the chained builder that reads tables from that registry.
  *
  * Boundaries:
- * - The registry lives in `related-tables-registry.ts`, and the builder in `enhanced-chained-insert-builder.ts`.
+ * - The registry lives in `chained-insert/related-tables-registry.ts`, and the builder in `chained-insert/enhanced-builder.ts`.
  * - Both are exported from here too, for the code that imports them from this path.
  */
 
 import {TableBase} from './table-base';
 import {DatabaseOperations} from './database-operations';
 import {TableDefinition} from '../types/core-types';
-import {RelatedTableConfig, RelatedTablesRegistry, createRelatedTablesHelper} from './related-tables-registry';
-import {EnhancedChainedInsertBuilder} from './enhanced-chained-insert-builder';
+import {RelatedTableConfig, RelatedTablesRegistry, createRelatedTablesHelper} from '../chained-insert/related-tables-registry';
+import {EnhancedChainedInsertBuilder} from '../chained-insert/enhanced-builder';
 
 /**
  * Extension methods for TableBase to support common CTE patterns

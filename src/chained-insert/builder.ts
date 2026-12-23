@@ -7,17 +7,17 @@
  * - Return the combined query with its `execute` function.
  *
  * Boundaries:
- * - A step is built in `chained-insert-steps.ts`. The SQL is assembled in `chained-insert-query.ts`.
+ * - A step is built in `steps.ts`. The SQL is assembled in `query.ts`.
  */
 
-import {QueryObject} from './query-utils';
+import {QueryObject} from '../utils/query-utils';
 import {SchemaToData} from '../types/core-types';
 import {DatabaseOperations} from '../core/database-operations';
 import {QueryArrayResult} from 'pg';
-import {executeTransactionQuery} from './query-executor';
-import {buildCTEQuery} from './chained-insert-query';
-import {InsertStep, InsertStepOptions, UpdateStep, UpdateStepOptions} from './chained-insert-steps';
-import {insertStep, insertWithReferenceStep, updateStep, updateWithReferenceStep} from './chained-insert-steps';
+import {executeTransactionQuery} from '../utils/query-executor';
+import {buildCTEQuery} from './query';
+import {InsertStep, InsertStepOptions, UpdateStep, UpdateStepOptions} from './steps';
+import {insertStep, insertWithReferenceStep, updateStep, updateWithReferenceStep} from './steps';
 
 export type {InsertStepOptions, UpdateStepOptions};
 

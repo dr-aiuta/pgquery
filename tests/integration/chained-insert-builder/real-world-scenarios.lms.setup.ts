@@ -1,4 +1,4 @@
-import {createChainedInsert} from '../../../src/utils/chained-insert-builder';
+import {createChainedInsert} from '../../../src/chained-insert/builder';
 import {EnhancedTableBase} from '../../../src/core/table-base-extensions';
 import {DatabaseOperations} from '../../../src/core/database-operations';
 import {TableDefinition, ColumnDefinition} from '../../../src/types/core-types';

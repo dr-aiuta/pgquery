@@ -8,13 +8,13 @@
  * - Add the final SELECT, from the named step or from the first one.
  *
  * Boundaries:
- * - Writing a reference into a statement lives in `chained-insert-references.ts`.
- * - It runs nothing. `chained-insert-builder.ts` executes the query.
+ * - Writing a reference into a statement lives in `references.ts`.
+ * - It runs nothing. `builder.ts` executes the query.
  */
 
-import {QueryObject} from './query-utils';
-import {InsertStep, UpdateStep} from './chained-insert-steps';
-import {injectReference, injectUpdateReference} from './chained-insert-references';
+import {QueryObject} from '../utils/query-utils';
+import {InsertStep, UpdateStep} from './steps';
+import {injectReference, injectUpdateReference} from './references';
 
 /**
  * Build the complete CTE query

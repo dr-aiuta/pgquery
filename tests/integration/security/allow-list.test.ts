@@ -1,7 +1,7 @@
 import {setupTests} from '../pg-lightquery/test-setup';
 import {DatabaseOperations} from '../../../src/core/database-operations';
 import {EnhancedTableBase} from '../../../src/core/table-base-extensions';
-import {createChainedInsert} from '../../../src/utils/chained-insert-builder';
+import {createChainedInsert} from '../../../src/chained-insert/builder';
 import {QueryInputError} from '../../../src/utils/query-input-error';
 import {UsersSchema} from '../../tables/definitions/users';
 import {usersDefinition, postsDefinition} from '../pg-lightquery/secure-defaults.setup';

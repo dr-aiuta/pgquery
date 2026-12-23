@@ -8,13 +8,13 @@
  * - Assemble the clause in a fixed order, with the values in the order of their placeholders.
  *
  * Boundaries:
- * - The SQL of each operator is written in `utils/helpers.ts`.
+ * - The SQL of each operator is written in `where-operators.ts`.
  * - It does not decide which columns are allowed. The caller passes the list.
  *
  * Invariants: a column name reaches the SQL text only after the allow-list or the identifier pattern accepted it.
  */
 
-import handleSQLQueryParts from '../utils/helpers';
+import handleSQLQueryParts from './where-operators';
 import {QueryInputError} from '../utils/query-input-error';
 
 // Identifiers accepted when the allowed-columns list is the '*' wildcard.

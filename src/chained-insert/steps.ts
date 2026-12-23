@@ -8,10 +8,10 @@
  * - Record the reference of a step that takes one column from a previous step.
  *
  * Boundaries:
- * - A step holds a finished query. The reference is written into the SQL later, in `chained-insert-references.ts`.
+ * - A step holds a finished query. The reference is written into the SQL later, in `references.ts`.
  */
 
-import {QueryObject, AllowedColumns, OnConflict} from './query-utils';
+import {QueryObject, AllowedColumns, OnConflict} from '../utils/query-utils';
 import {SchemaToData} from '../types/core-types';
 import {DatabaseOperations} from '../core/database-operations';
 

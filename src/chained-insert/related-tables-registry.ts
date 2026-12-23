@@ -8,10 +8,10 @@
  * - Return a table by name, and throw when the name was never registered.
  *
  * Boundaries:
- * - It runs no query. The chained builder in `enhanced-chained-insert-builder.ts` uses the tables it returns.
+ * - It runs no query. The chained builder in `enhanced-builder.ts` uses the tables it returns.
  */
 
-import {DatabaseOperations} from './database-operations';
+import {DatabaseOperations} from '../core/database-operations';
 import {TableDefinition} from '../types/core-types';
 
 /**

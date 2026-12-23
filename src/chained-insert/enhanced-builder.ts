@@ -7,13 +7,13 @@
  * - Override the steps of `ChainedInsertBuilder` so that each returns this class, and the chain keeps its methods.
  *
  * Boundaries:
- * - Building a step and assembling the SQL live in `utils/chained-insert-builder.ts` and the files beside it.
+ * - Building a step and assembling the SQL live in `builder.ts` and the files beside it.
  * - The registry lives in `related-tables-registry.ts`.
  */
 
-import {DatabaseOperations} from './database-operations';
+import {DatabaseOperations} from '../core/database-operations';
 import {SchemaToData} from '../types/core-types';
-import {ChainedInsertBuilder, InsertStepOptions, UpdateStepOptions} from '../utils/chained-insert-builder';
+import {ChainedInsertBuilder, InsertStepOptions, UpdateStepOptions} from './builder';
 import {RelatedTablesRegistry} from './related-tables-registry';
 
 /**

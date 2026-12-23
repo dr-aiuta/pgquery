@@ -1,5 +1,5 @@
 import {setupTests, dbpg, createMockQueryResult} from '../pg-lightquery/test-setup';
-import {createChainedInsert} from '../../../src/utils/chained-insert-builder';
+import {createChainedInsert} from '../../../src/chained-insert/builder';
 import {DatabaseOperations} from '../../../src/core/database-operations';
 import {UsersData, UsersSchema} from '../../tables/definitions/users';
 import {PostsData, PostsSchema} from '../../tables/definitions/posts';

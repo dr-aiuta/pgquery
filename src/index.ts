@@ -40,5 +40,5 @@ export {sqlExpression} from './utils/sql-expression';
 export type {SqlExpression} from './utils/sql-expression';
 
 // Chained Insert features
-export {ChainedInsertBuilder, createChainedInsert} from './utils/chained-insert-builder';
-export type {InsertStepOptions, UpdateStepOptions} from './utils/chained-insert-builder';
+export {ChainedInsertBuilder, createChainedInsert} from './chained-insert/builder';
+export type {InsertStepOptions, UpdateStepOptions} from './chained-insert/builder';
