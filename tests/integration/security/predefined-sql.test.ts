@@ -79,7 +79,12 @@ describe('Secure defaults (0.5.0)', () => {
 		});
 
 		it('keeps a trailing line comment of the predefined SQL from swallowing the filter', () => {
-			const query = custom({allowedColumns: ['id'], options: {where: {id: 1}}}, 'SELECT id FROM users -- all of them');
+			// This predefined SQL has no placeholder, so it takes no value.
+			const query = custom({
+				allowedColumns: ['id'],
+				predefinedSQL: {sqlText: 'SELECT id FROM users -- all of them'},
+				options: {where: {id: 1}},
+			});
 
 			expect(query.sqlText).toBe('SELECT * FROM (\nSELECT id FROM users -- all of them\n) AS q WHERE "id" = $1');
 		});
@@ -107,6 +112,19 @@ describe('Secure defaults (0.5.0)', () => {
 				predefinedSQL: {sqlText: 'SELECT * FROM users WHERE email IS NOT NULL'},
 			}).query;
 			expect(unfiltered.sqlText).toBe('SELECT * FROM users WHERE email IS NOT NULL');
+		});
+
+		it('continues the placeholders after the predefined values, whatever a string literal holds', () => {
+			const query = usersDb.select({
+				allowedColumns: ['name'],
+				predefinedSQL: {sqlText: "SELECT * FROM users WHERE email = 'costs $5'"},
+				options: {where: {name: 'Ann'}},
+			}).query;
+
+			expect(query.sqlText).toBe(
+				'SELECT * FROM (\nSELECT * FROM users WHERE email = \'costs $5\'\n) AS q WHERE "name" = $1'
+			);
+			expect(query.values).toEqual(['Ann']);
 		});
 
 		it('has no alias option: a filter always names a result column', () => {

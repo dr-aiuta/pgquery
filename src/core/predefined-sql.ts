@@ -10,7 +10,7 @@
  * - The clause and the column list are built and checked by the caller, in `database-read-operations.ts`.
  */
 
-import {QueryObject, adjustPlaceholders, findMaxPlaceholder} from '../utils/query-utils';
+import {QueryObject, adjustPlaceholders} from '../utils/query-utils';
 
 export type PredefinedSQL = {sqlText: string; values?: any[]};
 
@@ -34,8 +34,9 @@ export function wrapPredefinedSQL(
 	}
 
 	const innerSql = predefinedSQL.sqlText.trim().replace(/;+$/, '');
-	// Placeholders of the clause continue after the highest one of the predefined SQL.
-	const adjustedClause = adjustPlaceholders(clause, findMaxPlaceholder(innerSql));
+	// Placeholders of the clause continue after the values of the predefined SQL. The count of
+	// those values is used, not a scan of the text, which would also find a "$5" inside a string.
+	const adjustedClause = adjustPlaceholders(clause, predefinedValues.length);
 	// The line breaks keep a trailing line comment of the predefined SQL from swallowing the rest.
 	const sqlText = `SELECT ${projection} FROM (\n${innerSql}\n) AS q ${adjustedClause}`.trim();
 	return {sqlText, values: predefinedValues.concat(clauseValues)};

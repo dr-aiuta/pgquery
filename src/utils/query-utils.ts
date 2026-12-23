@@ -5,7 +5,7 @@
  * Responsibilities:
  * - Pick the columns and values of an insert or an update from the data and the allowed columns.
  * - Prepare the assignments of an upsert.
- * - Shift or find the placeholder numbers of an SQL text.
+ * - Shift the placeholder numbers of an SQL text.
  *
  * Boundaries:
  * - The types of queries and options live in `query-types.ts`, and are exported from here too.
@@ -145,20 +145,6 @@ export function adjustPlaceholders(sql: string, offset: number): string {
 		const newNum = parseInt(num, 10) + offset;
 		return `$${newNum}`;
 	});
-}
-
-export function findMaxPlaceholder(sqlText: string): number {
-	// Find the highest placeholder number in predefinedSQL.sqlText
-	const placeholderRegex = /\$(\d+)/g;
-	let match;
-	let maxPlaceholder = 0;
-	while ((match = placeholderRegex.exec(sqlText)) !== null) {
-		const placeholderNumber = parseInt(match[1], 10);
-		if (placeholderNumber > maxPlaceholder) {
-			maxPlaceholder = placeholderNumber;
-		}
-	}
-	return maxPlaceholder;
 }
 
 // The shapes of a query, of its result and of the options of each operation live in query-types.ts.

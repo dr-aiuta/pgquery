@@ -18,42 +18,6 @@ import {adjustPlaceholders, bindValues} from './query-utils';
 
 export {returningClause};
 
-// Function to construct a SQL condition based on key, index, alias, and rangeField
-const constructCondition = (key: string, idx: number, alias: string, rangeField?: string): string => {
-	const and = idx === 0 ? '' : 'AND';
-	const field = key.split('.')[0];
-	const operator = key.split('.')[1] === 'not' ? '<>' : '=';
-	const queryValue = `$${idx + 1}`;
-
-	if (field === 'startDate' && rangeField) {
-		return ` ${and} ${rangeField} >= ${queryValue}`;
-	} else if (field === 'endDate' && rangeField) {
-		return ` ${and} ${rangeField} <= ${queryValue}`;
-	} else {
-		return ` ${and} ${alias}"${field}" ${operator} ${queryValue}`;
-	}
-};
-
-// Function to build a WHERE clause for SQL queries
-const buildWhere = (urlQueryKeysArray: string[], alias: string, rangeField?: string): string => {
-	return 'WHERE' + urlQueryKeysArray.map((key, idx) => constructCondition(key, idx, alias, rangeField)).join('');
-};
-
-// Function to build a NULL condition in a SQL query
-const buildNull = (urlQueryKeysArray: string[], nullKeysArray: string[], alias: string): string => {
-	return nullKeysArray
-		.map((val, idx) => {
-			const and = idx === 0 && urlQueryKeysArray.length === 0 ? '' : 'AND';
-			return ` ${and} ${alias}"${val}" IS NULL`;
-		})
-		.join('');
-};
-
-// Function to build an ORDER BY clause for SQL queries
-const buildOrderBy = (orderByValuesArray: string[], alias: string): string => {
-	return ` ORDER BY ${alias}"${orderByValuesArray[0]}"`; // Assuming one orderBy field for simplicity
-};
-
 /**
  * Constructs an SQL INSERT query with optional conflict resolution and returning clause.
  *
