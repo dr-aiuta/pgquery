@@ -56,7 +56,45 @@ Upgrade guides:
 
 ## Quick Start
 
-The four steps, from the connection to the first query, are in [Quick start](docs/quick-start.md).
+```typescript
+import {PostgresConnection, TableBase, ColumnDefinition, TableDefinition} from 'pg-lightquery';
+
+PostgresConnection.initialize({host: 'localhost', user: 'your_user', password: 'your_password', database: 'your_db'});
+
+const usersColumns = {
+	id: {type: 'INTEGER', primaryKey: true, autoIncrement: true},
+	name: {type: 'TEXT', notNull: true},
+	email: {type: 'TEXT', unique: true},
+} as const;
+type UsersSchema = {[K in keyof typeof usersColumns]: ColumnDefinition};
+const usersTable: TableDefinition<UsersSchema> = {tableName: 'users', schema: {columns: usersColumns}};
+
+class UsersTable extends TableBase<UsersSchema> {
+	constructor() {
+		super(usersTable);
+	}
+
+	// allowedColumns names the columns that a call may write or filter on.
+	insertUser(data: {name: string; email: string}) {
+		return this.insert({allowedColumns: ['name', 'email'], options: {data, returnField: 'id'}});
+	}
+
+	selectUsers(where?: {name?: string; email?: string}) {
+		return this.select({allowedColumns: ['name', 'email'], options: {where, columnsToReturn: ['id', 'name']}});
+	}
+}
+
+const users = new UsersTable();
+
+// Every call returns its query before it runs.
+const insert = users.insertUser({name: 'John', email: 'john@example.com'});
+console.log(insert.query.sqlText, insert.query.values);
+
+const created = await insert.execute();
+const johns = await users.selectUsers({name: 'John'}).execute();
+```
+
+The same steps in full, with updates and chained inserts across tables, are in [Quick start](docs/quick-start.md).
 
 ## Core Features
 
