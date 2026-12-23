@@ -26,6 +26,7 @@ import {
 import {queryConstructor, SAFE_IDENTIFIER} from './query-constructor';
 import {QueryInputError} from '../utils/query-input-error';
 import {DatabaseOperationsBase} from './database-operations-base';
+import {wrapPredefinedSQL} from './predefined-sql';
 
 /** The read operations of a table. */
 export class DatabaseReadOperations<
@@ -88,7 +89,7 @@ export class DatabaseReadOperations<
 			projection = columnsToReturn.map((column) => `"${String(column)}"`).join(', ');
 		}
 
-		const queryObject = this.wrapPredefinedSQL(predefinedSQL, projection, clause, clauseValues);
+		const queryObject = wrapPredefinedSQL(predefinedSQL, projection, clause, clauseValues);
 
 		return {
 			query: queryObject,
@@ -161,7 +162,7 @@ export class DatabaseReadOperations<
 		if (predefinedSQL) {
 			// Branch 1: predefined SQL. Its own column list stands unless columnsToReturn narrows it.
 			const projection = columnsToReturn === undefined ? '*' : this.projection(columnsToReturn, schemaColumns);
-			queryObject = this.wrapPredefinedSQL(predefinedSQL, projection, whereClause, urlQueryValuesArray);
+			queryObject = wrapPredefinedSQL(predefinedSQL, projection, whereClause, urlQueryValuesArray);
 		} else {
 			// Branch 2: Build a standard SELECT query from scratch
 			// If columnsToReturn is not specified, fall back to allowedColumns for backward compatibility

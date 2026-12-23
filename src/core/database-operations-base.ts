@@ -5,11 +5,12 @@
  * Responsibilities:
  * - Hold the table name, the columns, the primary key and the limit ceiling.
  * - Check and expand `allowedColumns`, and build the column list of a SELECT.
- * - Wrap predefined SQL as a subquery, and resolve the conflict target of an upsert.
+ * - Resolve the conflict target of an upsert.
  * - Collect statements into a transaction.
  *
  * Boundaries:
  * - It builds no statement of its own. `database-read-operations.ts` and `database-operations.ts` do.
+ * - Wrapping predefined SQL as a subquery lives in `predefined-sql.ts`.
  */
 
 import * as queryExecutor from '../utils/query-executor';
@@ -18,10 +19,8 @@ import * as classUtils from '../utils/class-utils';
 import {TableDefinition} from '../types/core-types';
 import {ColumnDefinition, ColumnTypeMapping} from '../types/core-types';
 import {QueryArrayResult} from 'pg';
-import {QueryObject, adjustPlaceholders, findMaxPlaceholder, TransactionResult, OnConflict} from '../utils/query-utils';
+import {QueryObject, TransactionResult, OnConflict} from '../utils/query-utils';
 import {QueryInputError} from '../utils/query-input-error';
-
-export type PredefinedSQL = {sqlText: string; values?: any[]};
 
 /** What the read and the write operations of a table share. */
 export class DatabaseOperationsBase<T extends Record<string, {type: keyof ColumnTypeMapping}>> {
@@ -113,33 +112,6 @@ export class DatabaseOperationsBase<T extends Record<string, {type: keyof Column
 			.filter((col) => col !== 'limit' && col !== 'offset')
 			.map((col) => `"${col.toString()}"`)
 			.join(', ');
-	}
-
-	/**
-	 * Combines predefined SQL with a generated clause and a projection.
-	 *
-	 * With nothing to add, the predefined SQL is sent exactly as it was given.
-	 * Otherwise it becomes a subquery, so the clause works whatever the predefined SQL
-	 * ends with: its own WHERE, a GROUP BY or an ORDER BY. Filters then name the
-	 * columns of the predefined query's result.
-	 */
-	protected wrapPredefinedSQL(
-		predefinedSQL: PredefinedSQL,
-		projection: string,
-		clause: string,
-		clauseValues: any[]
-	): QueryObject {
-		const predefinedValues = predefinedSQL.values || [];
-		if (clause === '' && projection === '*') {
-			return {sqlText: predefinedSQL.sqlText, values: predefinedValues};
-		}
-
-		const innerSql = predefinedSQL.sqlText.trim().replace(/;+$/, '');
-		// Placeholders of the clause continue after the highest one of the predefined SQL.
-		const adjustedClause = adjustPlaceholders(clause, findMaxPlaceholder(innerSql));
-		// The line breaks keep a trailing line comment of the predefined SQL from swallowing the rest.
-		const sqlText = `SELECT ${projection} FROM (\n${innerSql}\n) AS q ${adjustedClause}`.trim();
-		return {sqlText, values: predefinedValues.concat(clauseValues)};
 	}
 
 	/** The columns of the conflict target of an upsert. Empty when the insert has no ON CONFLICT clause. */
