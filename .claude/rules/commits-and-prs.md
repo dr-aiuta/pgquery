@@ -32,7 +32,12 @@ The description uses these headings, in this order, every time. A section that d
 - Checks run: the exact commands, and whether the live suites ran. `None to run` needs a reason.
 - An optional `## Not in this PR` closes the list when the scope needs a boundary.
 - `Closes #n` is the last line, only when an issue exists.
-- The maintainer merges, with a merge commit. A pull request is never squashed or rebased, so the branch's commits stay as the record. An agent never merges.
+
+## Merging
+
+- A pull request is merged with a merge commit: `gh pr merge <n> --merge`. It is never squashed or rebased, so the branch's commits stay as the record.
+- The maintainer merges. An agent merges only when the maintainer asks for that merge in the same request.
+- `main` requires an approving review, and the author of a pull request cannot give it. When that review blocks a merge the maintainer asked for, and the account is an admin, the agent uses the admin bypass: `gh pr merge <n> --merge --admin`. The bypass is never used for a merge the maintainer did not ask for.
 
 ## Review checklist
 
