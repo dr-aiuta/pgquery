@@ -8,13 +8,12 @@
  * - Add the final SELECT, from the named step or from the first one.
  *
  * Boundaries:
- * - Writing a reference into a statement lives in `references.ts`.
+ * - A step arrives with its finished query, references included. `steps.ts` builds it.
  * - It runs nothing. `builder.ts` executes the query.
  */
 
-import {QueryObject} from '../utils/query-utils';
+import {QueryObject, adjustPlaceholders} from '../utils/query-utils';
 import {InsertStep, UpdateStep} from './steps';
-import {injectReference, injectUpdateReference} from './references';
 
 /**
  * Build the complete CTE query
@@ -26,22 +25,12 @@ export function buildCTEQuery(
 ): QueryObject {
 	const cteDefinitions: string[] = [];
 	const allValues: any[] = [];
-	let parameterOffset = 0;
 
-	// Process each insert step
-	for (const step of insertSteps) {
-		const processedStep = processInsertStep(step, parameterOffset);
+	// Process each insert step, then each update step
+	for (const step of [...insertSteps, ...updateSteps]) {
+		const processedStep = processStep(step, allValues.length);
 		cteDefinitions.push(`${step.cteName} AS (\n  ${processedStep.sql}\n)`);
 		allValues.push(...processedStep.values);
-		parameterOffset += processedStep.values.length;
-	}
-
-	// Process each update step
-	for (const step of updateSteps) {
-		const processedStep = processUpdateStep(step, parameterOffset);
-		cteDefinitions.push(`${step.cteName} AS (\n  ${processedStep.sql}\n)`);
-		allValues.push(...processedStep.values);
-		parameterOffset += processedStep.values.length;
 	}
 
 	// Build the final SQL
@@ -59,55 +48,13 @@ export function buildCTEQuery(
 }
 
 /**
- * Process a single insert step, handling parameter offsets and references
+ * Process a single step, handling parameter offsets
  */
-function processInsertStep(step: InsertStep, offset: number): {sql: string; values: any[]} {
-	let {sqlText, values} = step.query;
+function processStep(step: InsertStep | UpdateStep, offset: number): {sql: string; values: any[]} {
+	const {sqlText, values} = step.query;
 
-	// Remove trailing semicolon
-	sqlText = sqlText.trim().replace(/;$/, '');
+	// Remove trailing semicolon, and adjust parameter numbers for offset
+	const sql = adjustPlaceholders(sqlText.trim().replace(/;$/, ''), offset);
 
-	// Adjust parameter numbers for offset
-	if (offset > 0) {
-		sqlText = sqlText.replace(/\$(\d+)/g, (match, num) => {
-			const newNum = parseInt(num, 10) + offset;
-			return `$${newNum}`;
-		});
-	}
-
-	// Handle reference injection
-	if (step.reference) {
-		const {modifiedSQL, newValues} = injectReference(sqlText, values, step.reference);
-		sqlText = modifiedSQL;
-		values = newValues;
-	}
-
-	return {sql: sqlText, values};
-}
-
-/**
- * Process a single update step, handling parameter offsets and references
- */
-function processUpdateStep(step: UpdateStep, offset: number): {sql: string; values: any[]} {
-	let {sqlText, values} = step.query;
-
-	// Remove trailing semicolon
-	sqlText = sqlText.trim().replace(/;$/, '');
-
-	// Adjust parameter numbers for offset
-	if (offset > 0) {
-		sqlText = sqlText.replace(/\$(\d+)/g, (match, num) => {
-			const newNum = parseInt(num, 10) + offset;
-			return `$${newNum}`;
-		});
-	}
-
-	// Handle reference injection for updates
-	if (step.reference) {
-		const {modifiedSQL, newValues} = injectUpdateReference(sqlText, values, step.reference);
-		sqlText = modifiedSQL;
-		values = newValues;
-	}
-
-	return {sql: sqlText, values};
+	return {sql, values};
 }

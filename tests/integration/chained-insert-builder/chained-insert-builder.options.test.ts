@@ -88,7 +88,7 @@ describe('ChainedInsertBuilder - Reusability Tests', () => {
 
 			const sql = chainedInsert.queries[0].sqlText;
 			expect(sql).toContain('RETURNING "id"');
-			expect(sql).toContain('SELECT id FROM new_user');
+			expect(sql).toContain('SELECT "id" FROM new_user');
 
 			const result = await chainedInsert.execute();
 			expect(result[0].rows).toEqual([expectedId]);

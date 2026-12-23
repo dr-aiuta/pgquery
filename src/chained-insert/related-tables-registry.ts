@@ -13,6 +13,7 @@
 
 import {DatabaseOperations} from '../core/database-operations';
 import {TableDefinition} from '../types/core-types';
+import {QueryInputError} from '../utils/query-input-error';
 
 /**
  * Configuration for related table operations
@@ -39,7 +40,7 @@ export class RelatedTablesRegistry {
 	public get<T extends Record<string, {type: any}>>(name: string): DatabaseOperations<T> {
 		const table = this.tables.get(name);
 		if (!table) {
-			throw new Error(`Related table '${name}' is not registered. Call registerRelatedTable() first.`);
+			throw new QueryInputError(`Related table '${name}' is not registered. Call registerRelatedTable() first.`);
 		}
 		return table;
 	}

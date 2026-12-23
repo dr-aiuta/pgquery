@@ -89,7 +89,7 @@ describe('ChainedInsertBuilder - SQL Generation Tests', () => {
 			const {sqlText, values} = chainedInsert.queries[0];
 
 			expect(sqlText).toContain(
-				'new_post AS (\n  INSERT INTO posts ("userId") VALUES ((SELECT "id" FROM new_user)) RETURNING *\n)'
+				'new_post AS (\n  INSERT INTO posts ("userId")\nVALUES ((SELECT "id" FROM new_user))\nRETURNING *\n)'
 			);
 			expect(sqlText).not.toContain('DEFAULT VALUES');
 			expect(values).toEqual(['Test User', 'SERVER']);

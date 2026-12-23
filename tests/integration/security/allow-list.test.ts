@@ -98,7 +98,7 @@ describe('Secure defaults (0.5.0)', () => {
 
 			const {sqlText, values} = chain.queries[0];
 			expect(sqlText).toContain('INSERT INTO users ("name", "lastChangedBy")');
-			expect(sqlText).toContain('INSERT INTO posts ("title", "userId") VALUES ($3, (SELECT "id" FROM new_user))');
+			expect(sqlText).toContain('INSERT INTO posts ("title", "userId")\nVALUES ($3, (SELECT "id" FROM new_user))');
 			expect(sqlText).toContain('SET "name" = $4, "lastChangedBy" = $5');
 			expect(sqlText).not.toContain('"email"');
 			expect(sqlText).not.toContain('"content"');

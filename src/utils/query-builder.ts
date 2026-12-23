@@ -14,6 +14,7 @@
 import {ColumnDefinition} from '../types/core-types';
 import {UniqueArray} from '../types/utility-types';
 import {returningClause} from './returning-clause';
+import {adjustPlaceholders, bindValues} from './query-utils';
 
 export {returningClause};
 
@@ -78,8 +79,9 @@ export function buildInsertSqlQuery<T extends Record<string, ColumnDefinition>>(
 	returnField: keyof T | (keyof T)[] | '*' | undefined,
 	schemaColumns: Record<string, unknown>
 ): {sqlText: string; values: any[]} {
-	// Interpolating the values as $1, $2, $3, etc.
-	const placeholders = valuesForInsert.map((_, index) => `$${index + 1}`).join(', ');
+	// Interpolating the values as $1, $2, $3, etc. A step reference of a chain is written as its subquery.
+	const {expressions, bound} = bindValues(valuesForInsert);
+	const placeholders = expressions.join(', ');
 
 	const returning = returningClause(returnField, schemaColumns);
 
@@ -108,7 +110,7 @@ ${returning};
 
 	return {
 		sqlText: sqlText.trim(),
-		values: valuesForInsert,
+		values: bound,
 	};
 }
 
@@ -134,14 +136,14 @@ export function buildUpdateSqlQuery<T extends Record<string, ColumnDefinition>>(
 	returnField: keyof T | (keyof T)[] | '*' | undefined,
 	schemaColumns: Record<string, unknown>
 ): {sqlText: string; values: any[]} {
-	// Create SET assignments like "column" = $1, "column2" = $2
-	const setAssignments = columnsForUpdate.map((column, index) => `"${String(column)}" = $${index + 1}`).join(', ');
+	// Create SET assignments like "column" = $1, "column2" = $2. A step reference of a chain is written as its subquery.
+	const {expressions, bound} = bindValues(valuesForUpdate);
+	const setAssignments = columnsForUpdate
+		.map((column, index) => `"${String(column)}" = ${expressions[index]}`)
+		.join(', ');
 
 	// Adjust WHERE clause parameter indices to start after SET parameters
-	const adjustedWhereClause = whereClause.replace(/\$(\d+)/g, (match, num) => {
-		const newNum = parseInt(num, 10) + valuesForUpdate.length;
-		return `$${newNum}`;
-	});
+	const adjustedWhereClause = adjustPlaceholders(whereClause, bound.length);
 
 	const returning = returningClause(returnField, schemaColumns);
 
@@ -158,7 +160,7 @@ ${returning}`
 	`.trim();
 
 	// Combine values: SET values first, then WHERE values
-	const allValues = [...valuesForUpdate, ...whereValues];
+	const allValues = [...bound, ...whereValues];
 
 	return {
 		sqlText,

@@ -105,6 +105,33 @@ export function extractUpdateParts<T extends Record<string, ColumnDefinition>>(
 	return {columnsNamesForUpdate, columnValuesForUpdate};
 }
 
+/**
+ * A value of a write that is read from an earlier step of a chain, where a bound parameter would stand.
+ *
+ * Only the chained builder creates one, from names it has checked. The class is not exported
+ * from the package, and a value is recognized by `instanceof`, so data that comes from a request
+ * can never pass for one.
+ */
+export class StepReference {
+	constructor(public readonly sql: string) {}
+}
+
+/**
+ * Splits the values of a write into what stands in the statement and what is bound.
+ * A value gets the next placeholder. A step reference is written as its subquery and binds nothing.
+ */
+export function bindValues(values: any[]): {expressions: string[]; bound: any[]} {
+	const bound: any[] = [];
+	const expressions = values.map((value) => {
+		if (value instanceof StepReference) {
+			return value.sql;
+		}
+		bound.push(value);
+		return `$${bound.length}`;
+	});
+	return {expressions, bound};
+}
+
 export function adjustPlaceholders(sql: string, offset: number): string {
 	return sql.replace(/\$(\d+)/g, (_, num) => {
 		const newNum = parseInt(num, 10) + offset;

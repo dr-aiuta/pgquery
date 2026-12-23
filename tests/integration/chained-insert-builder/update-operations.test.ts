@@ -119,7 +119,7 @@ describe('ChainedInsertBuilder - Update Operations', () => {
 			expect(sql).toContain('WITH new_user AS');
 			expect(sql).toContain('INSERT INTO users');
 			expect(sql).toContain(',\nupdated_post AS');
-			expect(sql).toContain('UPDATE posts SET');
+			expect(sql).toContain('UPDATE posts\nSET');
 			expect(sql).toContain('(SELECT "id" FROM new_user)'); // Reference injection
 
 			const result = await chainedOps.execute();

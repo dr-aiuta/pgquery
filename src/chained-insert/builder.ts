@@ -7,7 +7,7 @@
  * - Return the combined query with its `execute` function.
  *
  * Boundaries:
- * - A step is built in `steps.ts`. The SQL is assembled in `query.ts`.
+ * - A step is built in `steps.ts`, its names are checked in `names.ts`, and the SQL is assembled in `query.ts`.
  */
 
 import {QueryObject} from '../utils/query-utils';
@@ -18,6 +18,8 @@ import {executeTransactionQuery} from '../utils/query-executor';
 import {buildCTEQuery} from './query';
 import {InsertStep, InsertStepOptions, UpdateStep, UpdateStepOptions} from './steps';
 import {insertStep, insertWithReferenceStep, updateStep, updateWithReferenceStep} from './steps';
+import {plainName, selectColumns} from './names';
+import {QueryInputError} from '../utils/query-input-error';
 
 export type {InsertStepOptions, UpdateStepOptions};
 
@@ -58,7 +60,7 @@ export class ChainedInsertBuilder {
 		table: DatabaseOperations<T>,
 		data: Partial<SchemaToData<T>>,
 		options: InsertStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		this.insertSteps.push(insertStep(cteName, table, data, options));
 		return this;
 	}
@@ -72,7 +74,7 @@ export class ChainedInsertBuilder {
 		data: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: InsertStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		this.insertSteps.push(insertWithReferenceStep(cteName, table, data, reference, options));
 		return this;
 	}
@@ -87,7 +89,7 @@ export class ChainedInsertBuilder {
 		data: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: InsertStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		if (condition) {
 			return this.insertWithReference(cteName, table, data, reference, options);
 		}
@@ -103,7 +105,7 @@ export class ChainedInsertBuilder {
 		data: Partial<SchemaToData<T>>,
 		where: Partial<SchemaToData<T>>,
 		options: UpdateStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		this.updateSteps.push(updateStep(cteName, table, data, where, options));
 		return this;
 	}
@@ -118,7 +120,7 @@ export class ChainedInsertBuilder {
 		where: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: UpdateStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		this.updateSteps.push(updateWithReferenceStep(cteName, table, data, where, reference, options));
 		return this;
 	}
@@ -133,7 +135,7 @@ export class ChainedInsertBuilder {
 		data: Partial<SchemaToData<T>>,
 		where: Partial<SchemaToData<T>>,
 		options: UpdateStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		if (condition) {
 			return this.update(cteName, table, data, where, options);
 		}
@@ -151,7 +153,7 @@ export class ChainedInsertBuilder {
 		where: Partial<SchemaToData<T>>,
 		reference: {from: string; field: string; to: keyof T},
 		options: UpdateStepOptions<T>
-	): ChainedInsertBuilder {
+	): this {
 		if (condition) {
 			return this.updateWithReference(cteName, table, data, where, reference, options);
 		}
@@ -160,9 +162,11 @@ export class ChainedInsertBuilder {
 
 	/**
 	 * Set which CTE to select from in the final result
+	 *
+	 * @param columns - '*', one column name, or a list of column names. An expression is not accepted.
 	 */
-	public selectFrom(cteName: string, columns: string = '*'): ChainedInsertBuilder {
-		this.finalSelectStep = {cteName, columns};
+	public selectFrom(cteName: string, columns: string | string[] = '*'): this {
+		this.finalSelectStep = {cteName: plainName(cteName, 'step name'), columns: selectColumns(columns)};
 		return this;
 	}
 
@@ -174,7 +178,7 @@ export class ChainedInsertBuilder {
 		execute: () => Promise<QueryArrayResult<any>[]>;
 	} {
 		if (this.insertSteps.length === 0 && this.updateSteps.length === 0) {
-			throw new Error('No insert or update steps defined');
+			throw new QueryInputError('No insert or update steps defined');
 		}
 
 		const combinedQuery = buildCTEQuery(this.insertSteps, this.updateSteps, this.finalSelectStep);

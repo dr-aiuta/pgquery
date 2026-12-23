@@ -95,7 +95,7 @@ describe('ChainedInsertBuilder - SQL Generation Tests', () => {
 				.selectFrom('test_user', 'id')
 				.build();
 
-			expect(specificSelect.queries[0].sqlText).toContain('SELECT id FROM test_user;');
+			expect(specificSelect.queries[0].sqlText).toContain('SELECT "id" FROM test_user;');
 
 			// Test all columns select
 			const allSelect = createChainedInsert()
