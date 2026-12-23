@@ -51,6 +51,7 @@ Breaking changes. Each has a migration note, and a step in the upgrade guide:
 - `<column>.in` sends one array parameter, `= ANY($n)`. An empty list returns no rows. More than 10,000 values throw. Migration: code that reads `.query.values` finds one array. Guide step 8.
 - The library no longer prints to the console. Migration: pass a logger to `initialize`. Guide step 9.
 - TypeScript types only: the column types above used to accept any value. A value of another type, or `null`, no longer compiles for those columns. Migration: fix the value's type, or remove the cast. Guide step 10.
+- TypeScript types only: `NUMERIC` is `string | number`. It was `number`, but node-postgres returns it as a string. Migration: convert a value before you calculate with it. Guide step 10.
 - The package has an `exports` map. Only `pg-lightquery` and `pg-lightquery/schema` can be imported. An import of any other path inside the package, such as `pg-lightquery/dist/...`, fails. Migration: import from one of the two entry points. Guide step 11.
 - A string `default` in a table definition is a literal. Exactly `now()`, `CURRENT_TIMESTAMP`, `CURRENT_DATE` and `gen_random_uuid()`, in any case, are still read as expressions. No query reads `default`, so this affects only the schema tools. Migration: wrap an expression in `sqlExpression(...)`. Guide step 12.
 

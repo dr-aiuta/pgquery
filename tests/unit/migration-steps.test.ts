@@ -190,6 +190,29 @@ describe('buildSteps with hand-built drift issues', () => {
 		]);
 	});
 
+	it('primary key change: NOT NULL is not released on an auto increment column', () => {
+		const steps = buildSteps(
+			[posts({seq: {type: 'INTEGER', autoIncrement: true}, id: {type: 'INTEGER', primaryKey: true}})],
+			catalogOf({
+				columns: [
+					column('seq', {data_type: 'integer', is_nullable: 'NO', is_identity: 'YES'}),
+					column('id', {data_type: 'integer', is_nullable: 'NO'}),
+				],
+				keys: [uniqueKey('seq', {is_primary: true, index_name: 'posts_pkey', constraint_name: 'posts_pkey'})],
+			}),
+			[
+				issue('primary_key_mismatch', 'seq', 'not a primary key', 'primary key'),
+				issue('primary_key_mismatch', 'id', 'primary key', 'not a primary key'),
+			],
+			'public'
+		);
+
+		// PostgreSQL refuses DROP NOT NULL on an identity column, so the step must not hold it.
+		expect(steps.map((step) => step.sql)).toEqual([
+			[`ALTER TABLE ${T} DROP CONSTRAINT "posts_pkey"`, `ALTER TABLE ${T} ADD PRIMARY KEY ("id")`].join(';\n'),
+		]);
+	});
+
 	it('removed enum value: recreates the type in a review step and converts the column', () => {
 		const visibility = {
 			type: 'ENUM',

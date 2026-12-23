@@ -50,7 +50,7 @@ console.log(draft.content);
 | `SMALLINT` | `number` | `smallint` |
 | `INTEGER` | `number` | `integer` |
 | `BIGINT` | `string \| number` | `bigint` |
-| `NUMERIC` | `number` | `numeric`, with `precision` and `scale` when set |
+| `NUMERIC` | `string \| number` | `numeric`, with `precision` and `scale` when set |
 | `REAL` | `number` | `real` |
 | `DOUBLE PRECISION` | `number` | `double precision` |
 | `BOOLEAN` | `boolean` | `boolean` |
@@ -65,7 +65,7 @@ console.log(draft.content);
 
 Three notes on the TypeScript types:
 
-- `BIGINT` is `string | number`. node-postgres returns a `bigint` column as a string, to avoid losing precision.
+- `BIGINT` and `NUMERIC` are `string | number`. node-postgres returns both as strings, to avoid losing precision. Convert a value before you calculate with it.
 - `JSON` and `JSONB` are `unknown`. Cast a value when you read it.
 - A type outside this table throws `Unknown column type` in both tools.
 
@@ -137,7 +137,7 @@ What it compares, per column:
 - that the table and the column exist, and which database columns the definition lacks
 - the data type, with the `VARCHAR` length and the `NUMERIC` precision and scale when they are defined
 - the enum labels of an `ENUM` column
-- `NOT NULL`, the primary key, a single-column `unique`, and `autoIncrement`, which matches a serial or an identity column
+- `NOT NULL`, the primary key, a single-column `unique`, and `autoIncrement`, which matches a serial or an identity column. An `autoIncrement` column counts as `NOT NULL`, because PostgreSQL makes it so.
 - whether a default exists
 - a single-column foreign key, with `onDelete` and `onUpdate` when they are defined
 
@@ -234,7 +234,7 @@ More behavior worth knowing:
 - Anything that depends on a review step becomes a review step too. An example is a table that uses an enum type whose labels are not defined yet.
 - A renamed column looks like one dropped column and one new column. The note suggests a rename and lists the new columns of that table.
 - A new `NOT NULL` column on a table with rows needs a default or a backfill. The step is active and carries a note.
-- A new column on an existing enum type gets the labels the type lacks first, as `ALTER TYPE ... ADD VALUE`.
+- A new column on an existing enum type gets the labels the type lacks first, as `ALTER TYPE ... ADD VALUE`. That step carries a note, because a new label cannot be used in the transaction that adds it.
 - A commented-out step stays commented out whatever text it carries. Notes and SQL go through one function that comments every line.
 
 ### A script to generate a draft
@@ -295,5 +295,6 @@ The generated files use only `pgm.sql` and an `up` export.
 - The catalog queries need PostgreSQL 11 or newer. Adding an enum label inside a transaction needs PostgreSQL 12 or newer, and the new label cannot be used in the same migration.
 - A name that contains a line break is rejected. This applies to tables, columns, types, enum labels, constraints and indexes, from a definition or from the database. `generateMigration` throws and names the value. PostgreSQL accepts such names, so a database that has one cannot be drafted until the name is changed. Default values may span lines.
 - A column type outside the table above throws `Unknown column type`.
+- `length`, `precision` and `scale` must be integers, and `onDelete` and `onUpdate` must be one of the five actions. `generateMigration` throws otherwise.
 - Column names are matched exactly. An unquoted table name is folded to lower case, as PostgreSQL does.
 - No down migration is generated.

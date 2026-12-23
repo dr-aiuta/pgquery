@@ -1,5 +1,5 @@
 import {execFileSync} from 'child_process';
-import {copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync} from 'fs';
+import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync} from 'fs';
 import {tmpdir} from 'os';
 import {join, resolve} from 'path';
 import * as ts from 'typescript';
@@ -111,7 +111,7 @@ describe('packed tarball', () => {
 
 	it('exports package.json and blocks every other inner path', () => {
 		const version = runNode(`console.log(require('pg-lightquery/package.json').version)`);
-		expect(version).toBe(require(join(repoRoot, 'package.json')).version);
+		expect(version).toBe(JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')).version);
 
 		const code = runNode(
 			`try { require('pg-lightquery/dist/index.js'); console.log('loaded'); } catch (error) { console.log(error.code); }`
@@ -136,5 +136,22 @@ describe('packed tarball', () => {
 			true
 		);
 		expect(resolveTypes('pg-lightquery/dist/index.js')).toBeUndefined();
+	});
+
+	it('resolves the types of both entry points under the node10 module resolution', () => {
+		// "moduleResolution": "node" does not read the exports map. The typesVersions entry of
+		// package.json points it to the types of pg-lightquery/schema.
+		const options: ts.CompilerOptions = {
+			module: ts.ModuleKind.CommonJS,
+			moduleResolution: ts.ModuleResolutionKind.Node10,
+		};
+		const from = join(workDir, 'consumer.ts');
+		const resolveTypes = (name: string) =>
+			ts.resolveModuleName(name, from, options, ts.sys).resolvedModule?.resolvedFileName;
+
+		expect(resolveTypes('pg-lightquery')?.endsWith(join('pg-lightquery', 'dist', 'index.d.ts'))).toBe(true);
+		expect(resolveTypes('pg-lightquery/schema')?.endsWith(join('pg-lightquery', 'dist', 'schema', 'index.d.ts'))).toBe(
+			true
+		);
 	});
 });

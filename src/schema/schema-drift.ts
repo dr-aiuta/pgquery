@@ -87,6 +87,14 @@ export function hasDefinedDefault(def: ColumnDefinition): boolean {
 	return def.default !== undefined && def.default !== null;
 }
 
+/**
+ * A column is NOT NULL when the definition says so, when it is a primary key column,
+ * or when it auto increments. A serial column and an identity column are always NOT NULL.
+ */
+export function expectsNotNull(def: ColumnDefinition): boolean {
+	return def.notNull === true || def.primaryKey === true || def.autoIncrement === true;
+}
+
 // pg_constraint.confdeltype / confupdtype codes
 export const FK_ACTIONS: Record<string, ForeignKeyAction> = {
 	a: 'NO ACTION',
@@ -362,8 +370,8 @@ export function compareWithCatalog(
 				report('type_mismatch', columnName, expected, actual, 'type differs');
 			}
 
-			// Nullability. A primary key column is always NOT NULL.
-			const expectNotNull = def.notNull === true || def.primaryKey === true;
+			// Nullability. A primary key column and an auto increment column are always NOT NULL.
+			const expectNotNull = expectsNotNull(def);
 			const isNotNull = col.is_nullable === 'NO';
 			if (expectNotNull !== isNotNull) {
 				report(

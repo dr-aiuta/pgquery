@@ -239,7 +239,7 @@ Projects on 0.0.x use a different API. Read [Upgrading from 0.0.x](from-0.0.x.md
 
 ### 10. Column types are now typed
 
-- **What changed.** Column types such as `BOOLEAN`, `UUID`, `BIGINT`, `JSON` and `JSONB` now map to concrete TypeScript types. Before, a column of such a type accepted any value. Code that passed any value for those columns may stop compiling.
+- **What changed.** Column types such as `BOOLEAN`, `UUID`, `BIGINT`, `JSON` and `JSONB` now map to concrete TypeScript types. Before, a column of such a type accepted any value. Code that passed any value for those columns may stop compiling. `NUMERIC` changes from `number` to `string | number`.
 - **Find it.** Run the type check. Each error names the column.
 
   ```bash
@@ -266,7 +266,7 @@ Projects on 0.0.x use a different API. Read [Upgrading from 0.0.x](from-0.0.x.md
 
   A typed column also stops taking `null` unless its type allows it. `{active: null}` no longer compiles.
 
-  `BIGINT` is `string | number`, because node-postgres returns it as a string. `JSON` and `JSONB` are `unknown` and need a cast when you read them. The full table is in [Schema: column types](../features/schema.md#column-types).
+  `BIGINT` and `NUMERIC` are `string | number`, because node-postgres returns both as strings. `NUMERIC` was typed `number` before, which was never what a query returned. Convert a value that you read before you calculate with it, for example with `Number(value)`. `JSON` and `JSONB` are `unknown` and need a cast when you read them. The full table is in [Schema: column types](../features/schema.md#column-types).
 - **Check it.** The type check passes, with fewer `as any` casts than before.
 
 ### 11. Only the package entry points can be imported

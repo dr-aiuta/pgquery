@@ -16,6 +16,7 @@ const accountColumns = {
 	storageBytes: {type: 'BIGINT'},
 	score: {type: 'REAL'},
 	balance: {type: 'DOUBLE PRECISION'},
+	credit: {type: 'NUMERIC', precision: 10, scale: 2},
 	settings: {type: 'JSONB'},
 	rawProfile: {type: 'JSON'},
 	lastSeenAt: {type: 'TIMESTAMP WITH TIME ZONE'},
@@ -44,11 +45,14 @@ describe('column types', () => {
 
 		// BIGINT is string | number: node-postgres returns it as a string.
 		const asNumber: Partial<AccountData> = {storageBytes: 42};
+		// NUMERIC is string | number for the same reason.
+		const credit: Partial<AccountData>[] = [{credit: 12.5}, {credit: '12.50'}];
 		// JSON and JSONB are unknown. Reading one needs a cast.
 		const theme = (data.settings as {theme: string}).theme;
 
 		expect(Object.keys(data)).toHaveLength(12);
 		expect(asNumber.storageBytes).toBe(42);
+		expect(credit).toHaveLength(2);
 		expect(theme).toBe('dark');
 	});
 
@@ -67,7 +71,12 @@ describe('column types', () => {
 		const opensAt: Partial<AccountData> = {opensAt: 900};
 		// @ts-expect-error TIMESTAMPTZ is Date | string
 		const verifiedAt: Partial<AccountData> = {verifiedAt: 0};
+		// @ts-expect-error NUMERIC is string | number
+		const credit: Partial<AccountData> = {credit: true};
+		const read: AccountData['credit'] = '12.50';
+		// @ts-expect-error a NUMERIC value that was read is not a number until it is converted
+		const total: number = read;
 
-		expect([active, cleared, externalId, loginCount, storageBytes, opensAt, verifiedAt]).toHaveLength(7);
+		expect([active, cleared, externalId, loginCount, storageBytes, opensAt, verifiedAt, credit, total]).toHaveLength(9);
 	});
 });
