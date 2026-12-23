@@ -120,9 +120,19 @@ export function queryConstructor(
 				handleSQLQueryParts.defaultField(field, condition, value, whereConditions, queryValues);
 				break;
 			default:
-				if (typeof value === 'object' && value !== null) {
+				if (value instanceof Date) {
+					// A Date is a value to compare, not a JSON filter. It has no own keys.
+					handleSQLQueryParts.defaultField(field, '', value, whereConditions, queryValues);
+				} else if (typeof value === 'object' && value !== null) {
 					// An object value filters on the keys of a JSON column.
+					const conditionsBefore = whereConditions.length;
 					handleSQLQueryParts.jsonField(field, value, whereConditions, queryValues);
+					// An empty object or array adds no condition. Dropping the filter would widen the query.
+					if (whereConditions.length === conditionsBefore) {
+						throw new QueryInputError(
+							`Invalid value for ${field}: an empty object or an empty array gives no condition.`
+						);
+					}
 				} else {
 					handleSQLQueryParts.defaultField(field, '', value, whereConditions, queryValues);
 				}
