@@ -100,6 +100,13 @@ describe('Secure defaults (0.5.0)', () => {
 			expect(query.values).toEqual(['A%']);
 		});
 
+		it('adds its default limit when the request names none, so no request reads every row', () => {
+			const query = publicUsers.listUsers({name: 'Ann'}).query;
+
+			// The two spaces are where an ORDER BY would stand.
+			expect(query.sqlText).toBe('SELECT "id", "name" FROM users WHERE "name" = $1  LIMIT 50');
+		});
+
 		it('maps every rejected request to 400 through QueryInputError', () => {
 			expect(statusFor(() => publicUsers.listUsers({name: 'Ann'}))).toBe(200);
 			expect(statusFor(() => publicUsers.listUsers({limit: '101'}))).toBe(400);

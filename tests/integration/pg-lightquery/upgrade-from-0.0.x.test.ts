@@ -6,6 +6,9 @@ import {UsersSchema, usersColumns} from '../../tables/definitions/users';
 /**
  * The examples of docs/upgrading/from-0.0.x.md.
  *
+ * assertSafeWhere is a copy of the function that page shows. It is not library code, so the first
+ * block proves the example, not the library. A change to one side has to be made on the other by hand.
+ *
  * The 0.0.x SQL in the comments was derived by reading the 0.0.19 source:
  * DatabaseManager built `${query.sql} ${wherePart} ${orderByPart} ${limitPart}` for a select query.
  */

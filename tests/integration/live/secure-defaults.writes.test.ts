@@ -11,10 +11,13 @@ import {
 	ticketsTable,
 	ticketsDdl,
 	LiveSchema,
+	silenceLibraryLogs,
 } from './live-setup';
 import {usersDefinition} from './secure-defaults.setup';
 
 describeLive('live: secure defaults (0.5.0)', () => {
+	silenceLibraryLogs();
+
 	let schema: LiveSchema;
 	const logEntries: QueryLogEntry[] = [];
 	const usersTable = new UsersTable();

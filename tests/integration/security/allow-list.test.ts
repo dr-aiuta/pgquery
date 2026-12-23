@@ -54,6 +54,14 @@ describe('Secure defaults (0.5.0)', () => {
 			);
 		});
 
+		it('checks nothing for a conditional step whose condition is false, because no step is added', () => {
+			const chain = () => createChainedInsert() as any;
+			const reference = {from: 'new_user', field: 'id', to: 'userId'};
+
+			expect(() => chain().insertWithReferenceIf(false, 'post', postsDb, {title: 'T'}, reference)).not.toThrow();
+			expect(() => chain().updateIf(false, 'user', usersDb, {name: 'Ann'}, {id: 1})).not.toThrow();
+		});
+
 		it('throws for the name-based steps of a chain without it', () => {
 			class RelatedUsers extends EnhancedTableBase<UsersSchema> {
 				constructor() {
@@ -71,7 +79,11 @@ describe('Secure defaults (0.5.0)', () => {
 			expect(() => related.chain().insertIntoTableWithReference('post', 'posts', {title: 'T'}, reference)).toThrow(
 				missing
 			);
+			expect(() =>
+				related.chain().insertIntoTableWithReferenceIf(true, 'post', 'posts', {title: 'T'}, reference)
+			).toThrow(missing);
 			expect(() => related.chain().updateTable('post', 'posts', {title: 'T'}, {id: 1})).toThrow(missing);
+			expect(() => related.chain().updateTableIf(true, 'post', 'posts', {title: 'T'}, {id: 1})).toThrow(missing);
 			expect(() =>
 				related.chain().updateTableWithReference('post', 'posts', {title: 'T'}, {id: 1}, reference)
 			).toThrow(missing);

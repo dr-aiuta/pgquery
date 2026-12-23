@@ -78,6 +78,18 @@ describe('Secure defaults (0.5.0)', () => {
 			).toThrow('Column email is not in the provided schema');
 		});
 
+		it('checks columnsToReturn in select with predefined SQL too', () => {
+			const run = () =>
+				usersDb.select({
+					allowedColumns: ['id'],
+					predefinedSQL: {sqlText: 'SELECT * FROM users'},
+					options: {columnsToReturn: ['id" FROM users; --' as any]},
+				});
+
+			expect(run).toThrow(QueryInputError);
+			expect(run).toThrow('is not in the provided schema');
+		});
+
 		it('keeps a trailing line comment of the predefined SQL from swallowing the filter', () => {
 			// This predefined SQL has no placeholder, so it takes no value.
 			const query = custom({

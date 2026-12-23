@@ -175,6 +175,16 @@ export async function dropLiveSchema(schema: LiveSchema | undefined): Promise<vo
 	}
 }
 
+/** A failed statement prints one line through mocklogs. The suites that provoke failures silence that output. */
+export function silenceLibraryLogs(): void {
+	beforeAll(() => {
+		jest.spyOn(console, 'log').mockImplementation(() => undefined);
+	});
+	afterAll(() => {
+		jest.restoreAllMocks();
+	});
+}
+
 /** Counts the pool's sessions that still hold an open transaction. */
 export async function countIdleInTransaction(schema: LiveSchema): Promise<number> {
 	const result = await schema.admin.query(

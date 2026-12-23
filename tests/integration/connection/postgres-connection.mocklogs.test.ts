@@ -69,21 +69,30 @@ describe('PostgresConnection', () => {
 			jest.restoreAllMocks();
 		});
 
-		it('logs a failed query through mocklogs: the message always, the stack in development only', async () => {
-			const mocklog = jest.spyOn(loggerMock, 'log');
-			connect();
-			const failure = new Error('syntax error');
-			failOn.set('SELECT broken', failure);
+		it.each([
+			['test', 1],
+			['development', 2],
+		])('logs a failed query through mocklogs, and with NODE_ENV=%s prints %i line(s)', async (nodeEnv, printed) => {
+			const previousEnv = process.env.NODE_ENV;
+			process.env.NODE_ENV = nodeEnv;
+			try {
+				const mocklog = jest.spyOn(loggerMock, 'log');
+				connect();
+				const failure = new Error('syntax error');
+				failOn.set('SELECT broken', failure);
 
-			await expect(PostgresConnection.query('SELECT broken', [secret])).rejects.toBe(failure);
+				await expect(PostgresConnection.query('SELECT broken', [secret])).rejects.toBe(failure);
 
-			expect(mocklog.mock.calls).toEqual([
-				[{forceLog: true, message: ['databases.postgres.queries.query', 'Error: syntax error']}],
-				[{forceLog: false, message: ['databases.postgres.queries.query', `Error: ${failure.stack}`]}],
-			]);
-			// Jest does not run as development, so only the forced line reaches the console.
-			expect(console.log).toHaveBeenCalledTimes(1);
-			expect(JSON.stringify((console.log as jest.Mock).mock.calls)).not.toContain(secret);
+				expect(mocklog.mock.calls).toEqual([
+					[{forceLog: true, message: ['databases.postgres.queries.query', 'Error: syntax error']}],
+					[{forceLog: false, message: ['databases.postgres.queries.query', `Error: ${failure.stack}`]}],
+				]);
+				// The message is forced in every environment. The stack is printed in development only.
+				expect(console.log).toHaveBeenCalledTimes(printed);
+				expect(JSON.stringify((console.log as jest.Mock).mock.calls)).not.toContain(secret);
+			} finally {
+				process.env.NODE_ENV = previousEnv;
+			}
 		});
 
 		it('logs a failed transaction through mocklogs once, and rethrows the original error', async () => {
@@ -114,6 +123,37 @@ describe('PostgresConnection', () => {
 
 			expect(mocklog.mock.calls).toEqual([
 				[{forceLog: true, message: ['databases.postgres.queries.query', 'Error: Unknown error']}],
+			]);
+		});
+
+		it('logs a failed single-statement transaction through mocklogs once', async () => {
+			const mocklog = jest.spyOn(loggerMock, 'log');
+			connect();
+			const failure = new Error('syntax error');
+			failOn.set('UPDATE broken', failure);
+
+			await expect(PostgresConnection.transaction('UPDATE broken', [secret])).rejects.toBe(failure);
+
+			expect(mocklog.mock.calls.map(([call]) => call.message[1])).toEqual([
+				'error: syntax error',
+				`error: ${failure.stack}`,
+			]);
+		});
+
+		it('logs "Unknown error" for a transaction when what was thrown is not an Error', async () => {
+			const mocklog = jest.spyOn(loggerMock, 'log');
+			connect();
+			client.query.mockImplementation(async (text: any) => {
+				if (text === 'INSERT 1') {
+					throw 'boom';
+				}
+				return {command: 'SELECT', rowCount: 0, rows: []};
+			});
+
+			await expect(PostgresConnection.transaction([{sqlText: 'INSERT 1', values: []}])).rejects.toBe('boom');
+
+			expect(mocklog.mock.calls).toEqual([
+				[{forceLog: true, message: ['databases.postgres.queries.query', 'error: Unknown error']}],
 			]);
 		});
 

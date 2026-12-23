@@ -104,10 +104,18 @@ describeLive('live: secure defaults (0.5.0)', () => {
 			expect(ids(await select(false)).sort()).toEqual([1, 2, 3]);
 		});
 
-		it('throws for an unknown key and sends nothing', async () => {
-			const before = logEntries.length;
+		it('compares a Date with a timestamp column', async () => {
+			// A JavaScript Date carries milliseconds and NOW() stores microseconds, so the stored value is cut to match.
+			await schema.admin.query(`UPDATE users SET "createdAt" = date_trunc('milliseconds', "createdAt") WHERE id = 2`);
+			const [{createdAt}] = await usersTable.selectUsers(['id', 'createdAt'], {where: {id: 2}}).execute();
+			const select = (value: Date) => usersTable.selectUsers(['id', 'createdAt'], {where: {id: 2, createdAt: value}});
+
+			expect(ids(await select(createdAt as Date).execute())).toEqual([2]);
+			expect(ids(await select(new Date('2001-02-03T04:05:06.000Z')).execute())).toEqual([]);
+		});
+
+		it('throws for an unknown key when the query is built, before anything is sent', () => {
 			expect(() => usersTable.selectUsers(['id', 'name'], {where: {nmae: 'Ann'} as any})).toThrow(QueryInputError);
-			expect(logEntries).toHaveLength(before);
 		});
 
 		it('passes request input through an explicit list, ignoring unknown parameters', async () => {

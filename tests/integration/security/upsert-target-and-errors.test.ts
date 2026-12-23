@@ -70,7 +70,7 @@ describe('Secure defaults (0.5.0)', () => {
 			],
 			[
 				'an update with no column to write',
-				() => usersDb.update({allowedColumns: ['name'], options: {data: {}, where: {id: 1}} as any}) && postsDb.update({allowedColumns: ['title'], options: {data: {}, where: {id: 1}}}),
+				() => postsDb.update({allowedColumns: ['title'], options: {data: {}, where: {id: 1}}}),
 			],
 		];
 

@@ -1,5 +1,7 @@
 import {setupTests, usersTable} from '../pg-lightquery/test-setup';
+import {DatabaseOperations} from '../../../src/core/database-operations';
 import {QueryInputError} from '../../../src/utils/query-input-error';
+import {usersDefinition} from '../pg-lightquery/secure-defaults.setup';
 
 describe('Security - SQL Injection Prevention', () => {
 	setupTests();
@@ -54,6 +56,28 @@ describe('Security - SQL Injection Prevention', () => {
 			});
 		});
 
+		describe('sort key column names', () => {
+			const injectedSortKey = 'id" ASC; DROP TABLE users; --.orderBy';
+
+			it('rejects a sort key outside allowedColumns, a real column or not', () => {
+				const sortBy = (key: string, list: any) => () => usersTable.selectUsers(list, {where: {[key]: 'ASC'} as any});
+
+				expect(sortBy('email.orderBy', ['id', 'name'])).toThrow('Unknown column in query parameters: email');
+				expect(sortBy(injectedSortKey, ['id', 'name'])).toThrow(QueryInputError);
+				expect(sortBy(injectedSortKey, '*')).toThrow(QueryInputError);
+			});
+
+			it('drops such a sort key with ignoreUnknownKeys, so nothing is sorted', () => {
+				const select = usersTable.selectUsers(['id', 'name'], {
+					where: {[injectedSortKey]: 'ASC', 'email.orderBy': 'ASC'} as any,
+					ignoreUnknownKeys: true,
+				});
+
+				expect(select.query.sqlText).not.toContain('ORDER BY');
+				expect(select.query.sqlText).not.toContain('DROP TABLE');
+			});
+		});
+
 		describe('WHERE column names under the "*" wildcard', () => {
 			const injectedKey = 'id" = $1 OR true OR "id';
 
@@ -76,6 +100,19 @@ describe('Security - SQL Injection Prevention', () => {
 				expect(() => usersTable.selectUserDetails('*', {where: {[injectedKey]: 1} as any})).toThrow(
 					/Invalid column name in query parameters/
 				);
+			});
+
+			it('drops that name in selectWithCustomSchema with ignoreUnknownKeys, and keeps the known key', () => {
+				// Without schemaColumns, '*' stays a bare wildcard here, and only a plain identifier passes.
+				const select = new DatabaseOperations(usersDefinition).selectWithCustomSchema({
+					allowedColumns: '*',
+					predefinedSQL: {sqlText: 'SELECT id FROM users'},
+					options: {where: {[injectedKey]: 1, id: 7} as any, ignoreUnknownKeys: true},
+				});
+
+				expect(select.query.sqlText).toBe('SELECT * FROM (\nSELECT id FROM users\n) AS q WHERE "id" = $1');
+				expect(select.query.sqlText).not.toContain('OR true');
+				expect(select.query.values).toEqual([7]);
 			});
 
 			it('rejects a WHERE column outside the table schema in update, regardless of allowedColumns', () => {

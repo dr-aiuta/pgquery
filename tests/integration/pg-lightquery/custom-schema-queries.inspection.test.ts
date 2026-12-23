@@ -8,7 +8,7 @@ describe('Table Operations - Custom Schema Queries', () => {
 			// "posts" is on the allow-list, so the filter is applied. A key outside the list now throws.
 			const selectResult = usersTable.selectUserDetails(['id', 'name', 'email', 'posts'], {
 				where: {
-					'posts.not': null, // Filter for users who have posts
+					'posts.null': false, // Filter for users who have posts
 				},
 			});
 
@@ -110,8 +110,8 @@ describe('Table Operations - Custom Schema Queries', () => {
 				.selectUserDetails(['id', 'name', 'email', 'posts', 'addresses'], {
 					where: {
 						'id.in': [1, 2, 3],
-						'posts.not': null, // Only users with posts
-						'addresses.not': null, // Only users with addresses
+						'posts.null': false, // Only users with posts
+						'addresses.null': false, // Only users with addresses
 					},
 				})
 				.execute();
@@ -121,8 +121,8 @@ describe('Table Operations - Custom Schema Queries', () => {
 			// Verify the query parameters
 			expect(dbpg.query).toHaveBeenCalledWith(
 				expect.stringContaining('WITH user_posts AS'),
-				// The id list is one array parameter.
-				[[1, 2, 3], null, null]
+				// The id list is one array parameter. IS NOT NULL binds nothing.
+				[[1, 2, 3]]
 			);
 		});
 	});
