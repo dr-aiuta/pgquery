@@ -10,6 +10,7 @@
  * Boundaries:
  * - It builds no SQL. The table classes and the builders do, and pass the text and the values here.
  * - It wraps no error. An error from PostgreSQL is rethrown unchanged.
+ * - The shapes of the options and of the logger entry live in `connection-options.ts`.
  *
  * Side effects: opens connections to the database and runs statements on them.
  * Invariants: the logger never receives a bound value.
@@ -17,29 +18,10 @@
 
 import {Pool, PoolClient, PoolConfig, QueryResult} from 'pg';
 import {QueryObject} from '../utils/query-utils';
+import {ConnectionOptions, QueryLogger} from './connection-options';
 
-/** What the logger is told about one statement. It never holds bound values. */
-export interface QueryLogEntry {
-	/** The SQL text of the statement */
-	sqlText: string;
-	/** How long the statement took, in milliseconds */
-	durationMs: number;
-	/** The row count PostgreSQL reported. null when the statement failed or reports none. */
-	rowCount: number | null;
-	/** true when durationMs reached slowQueryMs */
-	slow: boolean;
-	/** true when the statement failed. The error itself goes to the caller, not to the logger. */
-	failed: boolean;
-}
-
-export type QueryLogger = (entry: QueryLogEntry) => void;
-
-export interface ConnectionOptions {
-	/** Called once for every statement the library sends. Without it the library prints nothing. */
-	logger?: QueryLogger;
-	/** A statement that takes this long, in milliseconds, is reported with slow: true. Defaults to 2000. */
-	slowQueryMs?: number;
-}
+// The options and the logger entry live in connection-options.ts. They are still exported from here.
+export type {ConnectionOptions, QueryLogEntry, QueryLogger} from './connection-options';
 
 const DEFAULT_SLOW_QUERY_MS = 2000;
 
