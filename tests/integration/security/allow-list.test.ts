@@ -1,10 +1,10 @@
-import {setupTests} from './test-setup';
+import {setupTests} from '../pg-lightquery/test-setup';
 import {DatabaseOperations} from '../../../src/core/database-operations';
 import {EnhancedTableBase} from '../../../src/core/table-base-extensions';
 import {createChainedInsert} from '../../../src/utils/chained-insert-builder';
 import {QueryInputError} from '../../../src/utils/query-input-error';
 import {UsersSchema} from '../../tables/definitions/users';
-import {usersDefinition, postsDefinition} from './secure-defaults.setup';
+import {usersDefinition, postsDefinition} from '../pg-lightquery/secure-defaults.setup';
 
 describe('Secure defaults (0.5.0)', () => {
 	setupTests();

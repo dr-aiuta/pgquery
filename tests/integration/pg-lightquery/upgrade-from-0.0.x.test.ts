@@ -1,7 +1,7 @@
-import {TableBase} from '../../src/core/table-base';
-import {QueryInputError} from '../../src/utils/query-input-error';
-import {QueryParams} from '../../src/types';
-import {UsersSchema, usersColumns} from '../tables/definitions/users';
+import {TableBase} from '../../../src/core/table-base';
+import {QueryInputError} from '../../../src/utils/query-input-error';
+import {QueryParams} from '../../../src/types';
+import {UsersSchema, usersColumns} from '../../tables/definitions/users';
 
 /**
  * The examples of docs/upgrading/from-0.0.x.md.

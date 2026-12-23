@@ -1,7 +1,7 @@
-import {setupTests, dbpg, usersTable} from './test-setup';
+import {setupTests, dbpg, usersTable} from '../pg-lightquery/test-setup';
 import {DatabaseOperations} from '../../../src/core/database-operations';
 import {QueryInputError} from '../../../src/utils/query-input-error';
-import {usersDefinition, postsDefinition} from './secure-defaults.setup';
+import {usersDefinition, postsDefinition} from '../pg-lightquery/secure-defaults.setup';
 
 describe('Secure defaults (0.5.0)', () => {
 	setupTests();
