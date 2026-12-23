@@ -43,7 +43,7 @@ export class DatabaseReadOperations<
 	public selectWithCustomSchema<U extends QueryResultRow, CustomSchema extends Record<string, any>>(
 		input: CustomBaseOptions<CustomSchema> & {options?: CustomSelectOptions<CustomSchema>}
 	): QueryResult<Partial<U>[]> {
-		const {allowedColumns, predefinedSQL, options = {}} = input;
+		const {allowedColumns, predefinedSQL, options = {}} = input ?? ({} as typeof input);
 		this.requireAllowedColumns('selectWithCustomSchema', allowedColumns);
 		if (!predefinedSQL) {
 			throw new QueryInputError('predefinedSQL is required when using selectWithCustomSchema');
@@ -75,6 +75,9 @@ export class DatabaseReadOperations<
 		if (columnsToReturn !== undefined && columnsToReturn !== '*') {
 			if (!Array.isArray(columnsToReturn)) {
 				throw new QueryInputError(`Invalid columnsToReturn. Expected '*' or an array of column names.`);
+			}
+			if (columnsToReturn.length === 0) {
+				throw new QueryInputError(`No column to return: the list is empty. Pass '*' or at least one column.`);
 			}
 			arrayUtils.checkArrayUniqueness(columnsToReturn);
 			for (const column of columnsToReturn) {
@@ -140,7 +143,7 @@ export class DatabaseReadOperations<
 		// allowedColumns: which columns can be used in WHERE clauses (security/validation)
 		// predefinedSQL: optional pre-written SQL query to extend
 		// options: additional query options like where conditions, columns to return, etc.
-		const {allowedColumns, predefinedSQL, options = {}} = input;
+		const {allowedColumns, predefinedSQL, options = {}} = input ?? ({} as typeof input);
 		this.requireAllowedColumns('select', allowedColumns);
 		const {where = {}, ignoreUnknownKeys = false, includeMetadata = false, schemaColumns, columnsToReturn} = options;
 

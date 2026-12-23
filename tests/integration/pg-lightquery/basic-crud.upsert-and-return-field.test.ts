@@ -99,11 +99,10 @@ describe('Table Operations - Basic CRUD Operations', () => {
 			).toThrow(noColumn);
 		});
 
-		it('keeps inserting lastChangedBy alone, as before, on a table that has the column', () => {
-			const insert = usersTable.insertUser(['name'], {data: {nmae: 'typo'} as any});
-
-			expect(insert.query.sqlText).toBe('INSERT INTO users ("lastChangedBy")\nVALUES ($1)\n;');
-			expect(insert.query.values).toEqual(['SERVER']);
+		it('throws on a table with lastChangedBy too, where 0.4.7 inserted that column alone', () => {
+			expect(() => usersTable.insertUser(['name'], {data: {nmae: 'typo'} as any})).toThrow(
+				'No valid columns provided for insert operation.'
+			);
 		});
 	});
 

@@ -67,6 +67,13 @@ export class DatabaseOperationsBase<T extends Record<string, {type: keyof Column
 		);
 	}
 
+	/** A write needs its data. Without it there is no statement to build. */
+	protected requireData(method: string, data: unknown): void {
+		if (typeof data !== 'object' || data === null) {
+			throw new QueryInputError(`data is required for ${method}. Pass an object of column values.`);
+		}
+	}
+
 	protected treatAllowedColumns(
 		allowedColumns: (keyof T)[] | '*',
 		allowedColumnsOptions?: ('limit' | 'offset')[],
@@ -108,10 +115,14 @@ export class DatabaseOperationsBase<T extends Record<string, {type: keyof Column
 		if (columns === '*') {
 			return '*';
 		}
-		return this.treatAllowedColumns(columns, [], schemaColumns)
-			.filter((col) => col !== 'limit' && col !== 'offset')
-			.map((col) => `"${col.toString()}"`)
-			.join(', ');
+		const names = this.treatAllowedColumns(columns, [], schemaColumns).filter(
+			(col) => col !== 'limit' && col !== 'offset'
+		);
+		// An empty list would write SELECT with no column, which returns rows that hold nothing.
+		if (names.length === 0) {
+			throw new QueryInputError(`No column to return: the list is empty. Pass '*' or at least one column.`);
+		}
+		return names.map((col) => `"${col.toString()}"`).join(', ');
 	}
 
 	/** The columns of the conflict target of an upsert. Empty when the insert has no ON CONFLICT clause. */
@@ -120,7 +131,12 @@ export class DatabaseOperationsBase<T extends Record<string, {type: keyof Column
 			return [];
 		}
 		if (typeof onConflict !== 'object') {
-			// true targets the primary key
+			// true targets the primary key. Without one there is no target, and the insert would lose its conflict clause.
+			if (this.schema.primaryKeys.length === 0) {
+				throw new QueryInputError(
+					`Invalid onConflict: table ${this.tableName} has no primary key in its definition. Name the columns with {target: [...]}.`
+				);
+			}
 			return this.schema.primaryKeys;
 		}
 		const target = (onConflict as {target?: unknown}).target;

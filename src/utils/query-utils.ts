@@ -29,6 +29,7 @@ import {UniqueArray} from '../types/utility-types';
  *   - columnsNamesForInsert: Column names to be included in the insert operation.
  *   - columnValuesForInsert: Values to be inserted corresponding to the column names.
  *   - assignmentsForConflictUpdate: Update assignments to handle conflicts for non-primary key columns.
+ *   - dataColumnCount: How many columns came from the data. lastChangedBy, which is added here, does not count.
  */
 export function extractInsertAndUpdateAssignmentParts<T extends Record<string, ColumnDefinition>>(
 	dataToBeInserted: WriteData<T>,
@@ -40,6 +41,7 @@ export function extractInsertAndUpdateAssignmentParts<T extends Record<string, C
 	columnsNamesForInsert: string[];
 	columnValuesForInsert: any[];
 	assignmentsForConflictUpdate: string[];
+	dataColumnCount: number;
 } {
 	const columnsNamesForInsert: string[] = [];
 	const columnValuesForInsert: any[] = [];
@@ -56,12 +58,14 @@ export function extractInsertAndUpdateAssignmentParts<T extends Record<string, C
 		}
 	});
 
+	const dataColumnCount = columnsNamesForInsert.length;
+
 	if ('lastChangedBy' in tableColumns) {
 		columnsNamesForInsert.push('lastChangedBy');
 		columnValuesForInsert.push(idUser);
 	}
 
-	return {columnsNamesForInsert, columnValuesForInsert, assignmentsForConflictUpdate};
+	return {columnsNamesForInsert, columnValuesForInsert, assignmentsForConflictUpdate, dataColumnCount};
 }
 
 /**
@@ -75,6 +79,7 @@ export function extractInsertAndUpdateAssignmentParts<T extends Record<string, C
  * @returns An object containing:
  *   - columnsNamesForUpdate: Column names to be included in the update operation.
  *   - columnValuesForUpdate: Values to be updated corresponding to the column names.
+ *   - dataColumnCount: How many columns came from the data. lastChangedBy, which is added here, does not count.
  */
 export function extractUpdateParts<T extends Record<string, ColumnDefinition>>(
 	dataToBeUpdated: WriteData<T>,
@@ -84,6 +89,7 @@ export function extractUpdateParts<T extends Record<string, ColumnDefinition>>(
 ): {
 	columnsNamesForUpdate: string[];
 	columnValuesForUpdate: any[];
+	dataColumnCount: number;
 } {
 	const columnsNamesForUpdate: string[] = [];
 	const columnValuesForUpdate: any[] = [];
@@ -96,13 +102,15 @@ export function extractUpdateParts<T extends Record<string, ColumnDefinition>>(
 		}
 	});
 
+	const dataColumnCount = columnsNamesForUpdate.length;
+
 	// Add lastChangedBy if it exists in the table schema
 	if ('lastChangedBy' in tableColumns) {
 		columnsNamesForUpdate.push('lastChangedBy');
 		columnValuesForUpdate.push(idUser);
 	}
 
-	return {columnsNamesForUpdate, columnValuesForUpdate};
+	return {columnsNamesForUpdate, columnValuesForUpdate, dataColumnCount};
 }
 
 /**

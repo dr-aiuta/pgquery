@@ -46,9 +46,10 @@ export class DatabaseOperations<
 	 * A null value writes NULL. Only undefined is skipped.
 	 */
 	public insert(input: BaseOptions<T> & {options: InsertOptions<T>}): QueryResult<Partial<SchemaToData<T>>[]> {
-		const {allowedColumns, options} = input;
+		const {allowedColumns, options} = input ?? ({} as typeof input);
 		this.requireAllowedColumns('insert', allowedColumns);
-		const {data, returnField, onConflict = false, idUser = 'SERVER'} = options;
+		const {data, returnField, onConflict = false, idUser = 'SERVER'} = options ?? ({} as typeof options);
+		this.requireData('insert', data);
 
 		const treatedAllowedColumns = this.treatAllowedColumns(allowedColumns);
 
@@ -56,7 +57,7 @@ export class DatabaseOperations<
 		const conflictTarget = this.conflictTarget(onConflict);
 		const keptOnConflict = [...new Set([...this.schema.primaryKeys, ...conflictTarget])];
 
-		const {columnsNamesForInsert, columnValuesForInsert, assignmentsForConflictUpdate} =
+		const {columnsNamesForInsert, columnValuesForInsert, assignmentsForConflictUpdate, dataColumnCount} =
 			queryUtils.extractInsertAndUpdateAssignmentParts(
 				data,
 				treatedAllowedColumns,
@@ -66,8 +67,8 @@ export class DatabaseOperations<
 			);
 
 		// Empty data asks for a row of defaults. Data whose keys were all dropped is a caller error,
-		// and must not become a row of defaults.
-		if (columnsNamesForInsert.length === 0 && Object.keys(data).length > 0) {
+		// and must not become a row of defaults. lastChangedBy is written by the library, so it does not count.
+		if (dataColumnCount === 0 && Object.keys(data).length > 0) {
 			throw new QueryInputError('No valid columns provided for insert operation.');
 		}
 
@@ -104,14 +105,15 @@ export class DatabaseOperations<
 	 * A null value writes NULL. Only undefined is skipped.
 	 */
 	public update(input: UpdateBaseOptions<T> & {options: UpdateOptions<T>}): QueryResult<Partial<SchemaToData<T>>[]> {
-		const {allowedColumns, options} = input;
-		if ((input as {predefinedSQL?: unknown}).predefinedSQL !== undefined) {
+		const {allowedColumns, options} = input ?? ({} as typeof input);
+		if ((input as {predefinedSQL?: unknown} | undefined)?.predefinedSQL !== undefined) {
 			throw new QueryInputError(
 				'update does not take predefinedSQL. Run the update on its own, or send the whole statement through PostgresConnection.query.'
 			);
 		}
 		this.requireAllowedColumns('update', allowedColumns);
-		const {data, where, returnField, idUser = 'SERVER', allowUpdateAll = false} = options;
+		const {data, where, returnField, idUser = 'SERVER', allowUpdateAll = false} = options ?? ({} as typeof options);
+		this.requireData('update', data);
 
 		// Safety check: WHERE clause is required for updates to prevent accidental mass updates
 		const hasWhereClause = where && Object.keys(where).length > 0;
@@ -125,15 +127,15 @@ export class DatabaseOperations<
 		const treatedAllowedColumns = this.treatAllowedColumns(allowedColumns);
 
 		// Extract update data parts
-		const {columnsNamesForUpdate, columnValuesForUpdate} = extractUpdateParts(
+		const {columnsNamesForUpdate, columnValuesForUpdate, dataColumnCount} = extractUpdateParts(
 			data,
 			treatedAllowedColumns,
 			this.schema.columns,
 			idUser
 		);
 
-		// Validate that there's data to update
-		if (columnsNamesForUpdate.length === 0) {
+		// Validate that there's data to update. lastChangedBy is written by the library, so it does not count.
+		if (dataColumnCount === 0) {
 			throw new QueryInputError('No valid columns provided for update operation.');
 		}
 
@@ -142,6 +144,12 @@ export class DatabaseOperations<
 		let whereValues: any[] = [];
 
 		if (hasWhereClause) {
+			// An UPDATE cannot sort. A sort key would put ORDER BY where PostgreSQL expects WHERE.
+			const sortKey = Object.keys(where!).find((key) => key.endsWith('.orderBy'));
+			if (sortKey) {
+				throw new QueryInputError(`Invalid where key for update: ${sortKey}. An update takes filters, not a sort key.`);
+			}
+
 			// allowedColumns only governs which columns may be written. Any column of the table
 			// schema may be used to select the rows. A key outside the schema throws.
 			const whereResult = queryConstructor(
