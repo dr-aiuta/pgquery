@@ -29,6 +29,8 @@ This file is the canonical rule file. `AGENTS.md` points here.
   - `tests.md`: where a test lives, when a change needs one and what a test proves.
   - `agent-quality-protocol.md`: the steps an agent follows when it edits code, commits or pushes.
   - `stop-and-ask.md`: the decisions an agent does not take alone, and the actions that cannot be undone.
+  - `file-size.md`: the 200-line cap on a file, how a file is split and when more is allowed.
+  - `comments-and-headers.md`: the header a source file starts with, and how comments are kept and written.
 - `.claude/skills/` holds two skills. `/pre-review-gate` runs the checks and scans the diff before a pull request. `/review-pr` reviews a pull request or the current branch.
 - `.claude/hooks/pre-push-gate.cjs` runs before every `git push`, `gh pr create` and `gh pr ready` that Claude Code issues. It refuses the command while a check of `.github/workflows/ci.yml` fails. `.claude/settings.json` wires it.
 

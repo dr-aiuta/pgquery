@@ -4,7 +4,7 @@ import {TableDefinition} from '../../../src/types';
 import {UsersSchema, usersColumns} from '../../tables/definitions/users';
 import {PostsSchema, postsColumns} from '../../tables/definitions/posts';
 import {AddressesSchema, addressesColumns} from '../../tables/definitions/addresses';
-import {fixtureTablesDdl} from '../live/live-setup';
+import {fixtureTablesDdl, ticketsTable, ticketsDdl} from '../live/live-setup';
 
 /**
  * Runs the schema tools over the users, posts and addresses definitions of tests/tables.
@@ -70,11 +70,11 @@ describeLive('schema tools over the fixture tables', () => {
 
 	it('finds no drift between the definitions and the DDL the live suites use', async () => {
 		await client.query('SET LOCAL search_path TO fixture_test');
-		for (const statement of fixtureTablesDdl) {
+		for (const statement of [...fixtureTablesDdl, ...ticketsDdl]) {
 			await client.query(statement);
 		}
 
-		const report = await checkSchemaDrift(tables, options);
+		const report = await checkSchemaDrift([...tables, ticketsTable], options);
 
 		expect(report.issues).toEqual([]);
 		expect(report.ok).toBe(true);

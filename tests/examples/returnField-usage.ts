@@ -7,7 +7,7 @@
  * 3. The '*' wildcard to return all fields
  */
 
-import {createChainedInsert} from '../../src/utils/chained-insert-builder';
+import {createChainedInsert} from '../../src/chained-insert/builder';
 import {DatabaseOperations} from '../../src/core/database-operations';
 
 // Example 1: Using returnField with a single field

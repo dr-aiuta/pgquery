@@ -2,7 +2,7 @@ import {TableDefinition} from '../../../src/types';
 import {TableBase} from '../../../src/core/table-base';
 import {UsersSchema, usersColumns, UsersData} from '../definitions/users';
 import {QueryParams} from '../../../src/types';
-import {QueryObject, QueryResult} from '../../../src/utils/query-utils';
+import {QueryObject, QueryResult, WriteData} from '../../../src/utils/query-utils';
 import {SelectUserDetailsInterface, SelectUserDetailsSchema} from '../views/selectUserDetails';
 import predefinedUsersQueries from '../queries/predefined/users';
 
@@ -25,7 +25,7 @@ class UsersTable extends TableBase<UsersSchema> {
 	public insertUser(
 		allowedColumns: (keyof UsersSchema)[] | '*',
 		options: {
-			data: Partial<UsersData>;
+			data: WriteData<typeof usersColumns>;
 			returnField?: keyof UsersSchema;
 			onConflict?: boolean;
 			idUser?: string;
@@ -46,14 +46,14 @@ class UsersTable extends TableBase<UsersSchema> {
 		allowedColumns: (keyof UsersSchema)[] | '*',
 		options?: {
 			where?: QueryParams<UsersSchema>;
-			alias?: string;
+			ignoreUnknownKeys?: boolean;
 		}
 	): QueryResult<Partial<UsersData>[]> {
 		return this.select<UsersData>({
 			allowedColumns,
 			options: {
 				where: options?.where,
-				alias: options?.alias,
+				ignoreUnknownKeys: options?.ignoreUnknownKeys,
 			},
 		});
 	}
@@ -94,7 +94,7 @@ class UsersTable extends TableBase<UsersSchema> {
 	public updateUser(
 		allowedColumns: (keyof UsersSchema)[] | '*',
 		options: {
-			data: Partial<UsersData>;
+			data: WriteData<typeof usersColumns>;
 			where: QueryParams<UsersSchema>;
 			returnField?: keyof UsersSchema;
 			idUser?: string;

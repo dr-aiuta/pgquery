@@ -9,8 +9,8 @@ import {
 	countIdleInTransaction,
 	fixtureTablesDdl,
 	livePoolConfig,
-	silenceLibraryLogs,
 	LiveSchema,
+	silenceLibraryLogs,
 } from './live-setup';
 
 describeLive('live: transactions and the connection', () => {

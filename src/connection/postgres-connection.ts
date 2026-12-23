@@ -1,18 +1,47 @@
+/**
+ * Purpose:
+ * The single connection pool of the library, and the one place where a statement is sent to PostgreSQL.
+ *
+ * Responsibilities:
+ * - Create the pool once, hand out the instance and close it.
+ * - Send one statement, or several inside one transaction on one client.
+ * - Report each statement to the logger: SQL text, duration and row count.
+ * - Log a failed statement through mocklogs: its message always, its stack in development.
+ *
+ * Boundaries:
+ * - It builds no SQL. The table classes and the builders do, and pass the text and the values here.
+ * - It wraps no error. An error from PostgreSQL is rethrown unchanged.
+ * - The shapes of the options and of the logger entry live in `connection-options.ts`.
+ *
+ * Side effects: opens connections to the database and runs statements on them. A failed statement prints one line.
+ * Invariants: the logger never receives a bound value.
+ */
+
 import {Pool, PoolClient, PoolConfig, QueryResult} from 'pg';
 import {loggerMock} from 'mocklogs';
 import {QueryObject} from '../utils/query-utils';
+import {ConnectionOptions, QueryLogger} from './connection-options';
+
+// The options and the logger entry live in connection-options.ts. They are still exported from here.
+export type {ConnectionOptions, QueryLogEntry, QueryLogger} from './connection-options';
+
+const DEFAULT_SLOW_QUERY_MS = 2000;
 
 class PostgresConnection {
 	private static instance: PostgresConnection | undefined;
 	private pool: Pool;
+	private logger?: QueryLogger;
+	private slowQueryMs: number;
 
-	private constructor(config: PoolConfig) {
+	private constructor(config: PoolConfig, options: ConnectionOptions = {}) {
 		this.pool = new Pool(config);
+		this.logger = options.logger;
+		this.slowQueryMs = options.slowQueryMs ?? DEFAULT_SLOW_QUERY_MS;
 	}
 
-	public static initialize(config: PoolConfig): PostgresConnection {
+	public static initialize(config: PoolConfig, options?: ConnectionOptions): PostgresConnection {
 		if (!PostgresConnection.instance) {
-			PostgresConnection.instance = new PostgresConnection(config);
+			PostgresConnection.instance = new PostgresConnection(config, options);
 		}
 		return PostgresConnection.instance;
 	}
@@ -37,30 +66,52 @@ class PostgresConnection {
 		await instance.pool.end();
 	}
 
-	async query(text: any, queryParams?: any[]): Promise<QueryResult<any>> {
+	/**
+	 * Sends one statement and reports it to the logger.
+	 * The logger gets the SQL text, the duration and the row count. Bound values never reach it.
+	 */
+	private async run(text: any, send: () => Promise<QueryResult<any>>): Promise<QueryResult<any>> {
 		const start = Date.now();
-		const client = await this.pool.connect();
-		let duration = 0;
-
+		let rowCount: number | null = null;
+		let failed = true;
 		try {
-			const result = await client.query(text, queryParams);
-			duration = Date.now() - start;
-			console.log('Executed Query', {text: result.command, duration, rows: result.rowCount});
+			const result = await send();
+			rowCount = result.rowCount ?? null;
+			failed = false;
 			return result;
+		} finally {
+			this.report(text, Date.now() - start, rowCount, failed);
+		}
+	}
+
+	private report(text: any, durationMs: number, rowCount: number | null, failed: boolean): void {
+		if (!this.logger) {
+			return;
+		}
+		const sqlText = typeof text === 'string' ? text : String(text?.text ?? '');
+		try {
+			const entry = {sqlText, durationMs, rowCount, slow: durationMs >= this.slowQueryMs, failed};
+			// An async logger returns a promise. Its rejection is taken here, so it never becomes an unhandled one.
+			Promise.resolve(this.logger(entry)).catch(() => undefined);
+		} catch (loggerError) {
+			// A failing logger must not fail the query.
+		}
+	}
+
+	async query(text: any, queryParams?: any[]): Promise<QueryResult<any>> {
+		const client = await this.pool.connect();
+		try {
+			return await this.run(text, () => client.query(text, queryParams));
 		} catch (e: unknown) {
-			duration = Date.now() - start;
+			// A failed statement is logged through mocklogs, as before 0.5.0: the message always, the stack in development.
 			if (e instanceof Error) {
-				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'Error: %s', e.message]});
-				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', 'Error: %s', e.stack]});
-				throw e;
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', `Error: ${e.message}`]});
+				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', `Error: ${e.stack}`]});
 			} else {
 				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'Error: Unknown error']});
-				throw new Error('Unknown error during query execution');
 			}
+			throw e;
 		} finally {
-			if (duration >= 2000) {
-				console.warn(`[SLOW ${duration}ms] ${text} :: ${JSON.stringify(queryParams)}`);
-			}
 			client.release();
 		}
 	}
@@ -75,16 +126,17 @@ class PostgresConnection {
 		let rollbackError: Error | undefined;
 
 		try {
-			await client.query('BEGIN');
+			await this.run('BEGIN', () => client.query('BEGIN'));
 			const result = await work(client);
-			await client.query('COMMIT');
+			await this.run('COMMIT', () => client.query('COMMIT'));
 			return result;
 		} catch (e) {
 			try {
-				await client.query('ROLLBACK');
+				await this.run('ROLLBACK', () => client.query('ROLLBACK'));
 			} catch (rollbackFailure) {
 				rollbackError = rollbackFailure instanceof Error ? rollbackFailure : new Error(String(rollbackFailure));
 			}
+			// The original error is rethrown, so a pg error keeps its code.
 			throw e;
 		} finally {
 			client.release(rollbackError);
@@ -98,47 +150,32 @@ class PostgresConnection {
 	async transaction(queries: QueryObject[]): Promise<QueryResult<any>[]>;
 	async transaction(text: any, queryParams: any): Promise<QueryResult<any>>;
 	async transaction(textOrQueries: any, queryParams?: any): Promise<QueryResult<any> | QueryResult<any>[]> {
-		const start = Date.now();
-		let duration = 0;
-
 		try {
 			if (Array.isArray(textOrQueries)) {
 				const queries: QueryObject[] = textOrQueries;
-				const results = await this.runOnOneClient(async (client) => {
+				return await this.runOnOneClient(async (client) => {
 					const collected: QueryResult<any>[] = [];
 					for (const queryObject of queries) {
-						collected.push(await client.query(queryObject.sqlText, queryObject.values));
+						collected.push(
+							await this.run(queryObject.sqlText, () => client.query(queryObject.sqlText, queryObject.values))
+						);
 					}
 					return collected;
 				});
-				duration = Date.now() - start;
-				console.log('Executed Transaction', {queries: results.length, duration});
-				return results;
 			}
 
-			const result = await this.runOnOneClient((client) => client.query(textOrQueries, queryParams));
-			duration = Date.now() - start;
-			console.log('Executed Transaction', {text: result.command, duration, rows: result.rowCount});
-			return result;
+			return await this.runOnOneClient((client) =>
+				this.run(textOrQueries, () => client.query(textOrQueries, queryParams))
+			);
 		} catch (e) {
-			duration = Date.now() - start;
+			// One log for the transaction, through mocklogs, as before 0.5.0.
 			if (e instanceof Error) {
-				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', e.message]});
-				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', 'error: %s', e.stack]});
-				console.error('Transaction Error:', e.message);
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', `error: ${e.message}`]});
+				loggerMock.log({forceLog: false, message: ['databases.postgres.queries.query', `error: ${e.stack}`]});
 			} else {
-				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: %s', 'Unknown error']});
+				loggerMock.log({forceLog: true, message: ['databases.postgres.queries.query', 'error: Unknown error']});
 			}
-			// The original error is rethrown, so a pg error keeps its code.
 			throw e;
-		} finally {
-			if (duration >= 2000) {
-				if (Array.isArray(textOrQueries)) {
-					console.warn(`[SLOW ${duration}ms] transaction of ${textOrQueries.length} queries`);
-				} else {
-					console.warn(`[SLOW ${duration}ms] ${textOrQueries} :: ${JSON.stringify(queryParams)}`);
-				}
-			}
 		}
 	}
 

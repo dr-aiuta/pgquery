@@ -4,16 +4,23 @@
 
 Anyone on 0.4.x. The upgrade is not automatic. A caret range such as `^0.4.7` never installs 0.5.0, so you choose when to move.
 
-0.5.0 has breaking changes. Each step below says how to find the code it affects.
+0.5.0 has breaking changes. Each step below says how to find the code it affects, in any project.
+
+Projects on 0.0.x use a different API. Read [Upgrading from 0.0.x](from-0.0.x.md) instead.
 
 ## What is new
 
-- More column types, and each one maps to a concrete TypeScript type. See [Schema: column types](../features/schema.md#column-types).
+- `ignoreUnknownKeys` for routes that pass request input. See [Filters: the allow-list](../features/filters.md#the-allow-list).
+- `maxLimit` per table. See [Filters: maxLimit](../features/filters.md#maxlimit).
+- Predefined SQL may end in its own `WHERE`, `GROUP BY` or `ORDER BY`, and `columnsToReturn` works with it. See [Filters: predefined SQL](../features/predefined-sql.md).
+- `null` clears a column, and the `WriteData` type accepts it. See [Writes: null and undefined](../features/writes.md#null-and-undefined).
+- `onConflict: {target}` upserts on a unique column that is not the primary key. See [Writes: upserts](../features/writes.md#upserts).
+- `QueryInputError`, one error class for the input that a query call rejects. See [Connection: errors](../features/connection.md#errors).
+- An optional logger. See [Connection: logging](../features/connection.md#logging).
+- `onConflict` on a chain step with a reference, and a chain step for a table with a schema in its name. See [Chained builder: references](../features/chained-builder.md#references).
+- More column types, each with a concrete TypeScript type. See [Schema: column types](../features/schema.md#column-types).
 - `sqlExpression(...)` marks an SQL expression in a column default. See [Schema: defaults](../features/schema.md#defaults).
-- Typed foreign keys with `references`, and `enumTypeName` for enum columns. See [Schema: foreign keys and enum types](../features/schema.md#foreign-keys-and-enum-types).
-- `checkSchemaDrift` compares your table definitions with a live database. See [Schema: checkSchemaDrift](../features/schema.md#checkschemadrift).
-- `generateMigration` drafts a migration from the differences. See [Schema: generateMigration](../features/schema.md#generatemigration).
-- The schema tools are served from a second entry point, `pg-lightquery/schema`.
+- `checkSchemaDrift` and `generateMigration`, served from `pg-lightquery/schema`. See [Schema](../features/schema.md).
 
 ## Before you start
 
@@ -21,88 +28,21 @@ Anyone on 0.4.x. The upgrade is not automatic. A caret range such as `^0.4.7` ne
 2. Pin that version, for example `"pg-lightquery": "0.4.7"`.
 3. Run your type check and your test suite.
 4. Note the result. It is the baseline for the checks at the end.
+5. Print `.query` for a few representative calls and keep the SQL. You compare it after the upgrade.
 
 ## Steps
 
-### Column types are now typed
+The steps are on four pages. Their numbers are the ones that `CHANGELOG.md` cites.
 
-- **What changed.** Column types such as `BOOLEAN`, `UUID`, `BIGINT`, `JSON` and `JSONB` now map to concrete TypeScript types. Before, a column of such a type accepted any value. Code that passed any value for those columns may stop compiling. `NUMERIC` changes from `number` to `string | number`.
-- **Find it.** Run the type check. Each error names the column.
-
-  ```bash
-  npx tsc --noEmit
-  ```
-
-- **Change it.** Fix the type of the value, or remove a cast that is no longer needed.
-
-  ```typescript
-  // A users definition with a BOOLEAN and a UUID column
-  const accountColumns = {
-  	...usersColumns,
-  	externalId: {type: 'UUID'},
-  	active: {type: 'BOOLEAN'},
-  } as const;
-  type AccountData = Mutable<SchemaToData<typeof accountColumns>>;
-
-  // before: compiled on 0.4.x, because BOOLEAN and UUID were not typed
-  const data: Partial<AccountData> = {active: 'yes', externalId: 7};
-
-  // after: BOOLEAN is boolean, UUID is string
-  const data: Partial<AccountData> = {active: true, externalId: '7f1b0c0e-8f43-4a36-9a5e-0d7d6f0f1a11'};
-  ```
-
-  A typed column also stops taking `null` unless its type allows it. `{active: null}` no longer compiles.
-
-  `BIGINT` and `NUMERIC` are `string | number`, because node-postgres returns both as strings. `NUMERIC` was typed `number` before, which was never what a query returned. Convert a value that you read before you calculate with it, for example with `Number(value)`. `JSON` and `JSONB` are `unknown` and need a cast when you read them. The full table is in [Schema: column types](../features/schema.md#column-types).
-- **Check it.** The type check passes, with fewer `as any` casts than before.
-
-### Only the package entry points can be imported
-
-- **What changed.** The package now has an `exports` map. Only `pg-lightquery` and `pg-lightquery/schema` can be imported. An import of an inner path such as `pg-lightquery/dist/...` fails.
-- **Find it.** Search for `pg-lightquery/` followed by anything other than `schema`:
-
-  ```bash
-  grep -rnE "pg-lightquery/[^s'\"]|pg-lightquery/s[^c]" src
-  ```
-
-- **Change it.** Import from one of the two entry points.
-
-  ```typescript
-  // before
-  import {TableBase} from 'pg-lightquery/dist/core/table-base';
-
-  // after
-  import {TableBase} from 'pg-lightquery';
-  import {checkSchemaDrift} from 'pg-lightquery/schema';
-  ```
-
-- **Check it.** The type check passes and the process starts. A blocked import fails at load time with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
-
-### String defaults are literals
-
-- **What changed.** A string `default` in a table definition is a literal value. Four strings are still read as SQL expressions: `now()`, `CURRENT_TIMESTAMP`, `CURRENT_DATE` and `gen_random_uuid()`, in any case. No query reads `default`. It matters only to `checkSchemaDrift` and `generateMigration`.
-- **Find it.** Search the table definitions for `default:` with a string value:
-
-  ```bash
-  grep -rnE "default: ?['\"]" src
-  ```
-
-- **Change it.** Wrap an expression in `sqlExpression(...)`.
-
-  ```typescript
-  import {sqlExpression} from 'pg-lightquery';
-
-  // before: meant as an expression, now read as the string 'current_user'
-  owner: {type: 'TEXT', default: 'current_user'},
-
-  // after
-  owner: {type: 'TEXT', default: sqlExpression('current_user')},
-  ```
-
-  This step needs a judgement call. The question to answer for each string default: is it a value, or SQL to evaluate?
-- **Check it.** Generate a draft for a new table and read the `DEFAULT` clauses. See [Schema: defaults](../features/schema.md#defaults).
+| Steps | Page |
+| ----- | ---- |
+| 1 to 4: the columns on every call, request input, `null`, `.null` and operators | [Calls and filters](to-0.5.0-calls-and-filters.md) |
+| 5 to 9: removed exports, `update`, predefined SQL, `in` lists, logging | [API changes](to-0.5.0-api-changes.md) |
+| 10 to 12: column types, package entry points, string defaults | [Types and schema](to-0.5.0-types-and-schema.md) |
+| 13 and 14: chain names and `selectFrom`, calls that now throw | [Chains and rejected calls](to-0.5.0-chains-and-rejected-calls.md) |
 
 ## After the upgrade
 
 1. Run your type check and your test suite again. Compare the result with the baseline.
-2. To roll back, pin `0.4.7`.
+2. Print `.query` for the same representative calls as before, and compare the SQL with what you kept. Expect four kinds of difference: `= ANY($n)` in place of `IN (...)`, a subquery around predefined SQL, `NULL` written where a `null` value used to be skipped, and the text of a chain: a step that has a reference, and the quoted columns of `selectFrom`.
+3. To roll back, pin `0.4.7`.

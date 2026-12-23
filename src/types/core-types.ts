@@ -1,3 +1,17 @@
+/**
+ * Purpose:
+ * The types of a table definition, and the types that a definition gives to the data and the filters of a table.
+ *
+ * Responsibilities:
+ * - Map each column type to its TypeScript type.
+ * - Describe a column, a foreign key reference and a table definition.
+ * - Derive the row type and the accepted `where` keys from the columns of a table.
+ *
+ * Boundaries:
+ * - Types only. Nothing here runs.
+ * - The options of each operation live in `utils/query-types.ts`.
+ */
+
 // Type mapping from SQL-like types to TypeScript types
 
 // Type mapping from base types to TypeScript types
@@ -68,7 +82,7 @@ export type Mutable<T> = {
 	-readonly [P in keyof T]: T[P];
 };
 
-export type ConditionSuffixes = 'not' | 'startDate' | 'endDate' | 'like' | 'in' | 'orderBy';
+export type ConditionSuffixes = 'not' | 'startDate' | 'endDate' | 'like' | 'in' | 'orderBy' | 'null';
 
 export type QueryConditionKeys<T extends Record<string, ColumnDefinition>> =
 	| Extract<keyof SchemaToData<T>, string>
@@ -90,6 +104,8 @@ export interface ColumnsDefinition {
 
 export interface TableDefinition<T> {
 	tableName: string;
+	// The highest `limit` a select on this table accepts. A higher limit throws. Without it there is no ceiling.
+	maxLimit?: number;
 	schema: {
 		columns: {
 			[K in keyof T]: ColumnDefinition;

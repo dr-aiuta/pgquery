@@ -1,9 +1,21 @@
+/**
+ * Purpose:
+ * `EnhancedTableBase`, a table base class with a registry of related tables for chained inserts and updates.
+ *
+ * Responsibilities:
+ * - Register related tables under a name, and hand them out.
+ * - Create the chained builder that reads tables from that registry.
+ *
+ * Boundaries:
+ * - The registry lives in `chained-insert/related-tables-registry.ts`, and the builder in `chained-insert/enhanced-builder.ts`.
+ * - Both are exported from here too, for the code that imports them from this path.
+ */
+
 import {TableBase} from './table-base';
 import {DatabaseOperations} from './database-operations';
-import {TableDefinition, SchemaToData} from '../types/core-types';
-import {createChainedInsert, ChainedInsertBuilder} from '../utils/chained-insert-builder';
-import {QueryObject} from '../utils/query-utils';
-import {QueryArrayResult} from 'pg';
+import {TableDefinition} from '../types/core-types';
+import {RelatedTableConfig, RelatedTablesRegistry, createRelatedTablesHelper} from '../chained-insert/related-tables-registry';
+import {EnhancedChainedInsertBuilder} from '../chained-insert/enhanced-builder';
 
 /**
  * Extension methods for TableBase to support common CTE patterns
@@ -12,40 +24,9 @@ import {QueryArrayResult} from 'pg';
  * related table operations without having to manually create DatabaseOperations instances.
  */
 
-/**
- * Configuration for related table operations
- */
-export interface RelatedTableConfig<T extends Record<string, {type: any}>> {
-	tableDefinition: TableDefinition<T>;
-	db?: DatabaseOperations<T>; // Optional pre-created instance
-}
-
-/**
- * Registry for related tables that can be used in chained operations
- */
-export class RelatedTablesRegistry {
-	private tables = new Map<string, DatabaseOperations<any>>();
-
-	public register<T extends Record<string, {type: any}>>(name: string, config: RelatedTableConfig<T>): void {
-		if (config.db) {
-			this.tables.set(name, config.db);
-		} else {
-			this.tables.set(name, new DatabaseOperations(config.tableDefinition));
-		}
-	}
-
-	public get<T extends Record<string, {type: any}>>(name: string): DatabaseOperations<T> {
-		const table = this.tables.get(name);
-		if (!table) {
-			throw new Error(`Related table '${name}' is not registered. Call registerRelatedTable() first.`);
-		}
-		return table;
-	}
-
-	public has(name: string): boolean {
-		return this.tables.has(name);
-	}
-}
+// The registry and the enhanced builder live in files of their own. They are still exported from here.
+export {RelatedTablesRegistry, createRelatedTablesHelper, EnhancedChainedInsertBuilder};
+export type {RelatedTableConfig};
 
 /**
  * Enhanced TableBase with CTE support
@@ -65,11 +46,11 @@ export class RelatedTablesRegistry {
  *
  *   public insertVenueWithRelations(data: VenuesData, idContact: number, isBilling = false) {
  *     return this.createChainedInsert()
- *       .insert('venue', this.db, data)
- *       .insertWithReference('venue_contact', 'venues_contacts', {idContact},
- *         {from: 'venue', field: 'idVenue', to: 'idVenue'})
- *       .insertWithReferenceIf(isBilling, 'billing', 'venues_contacts_billing', {},
- *         {from: 'venue_contact', field: 'idVenueContact', to: 'idVenueContact'})
+ *       .insert('venue', this.db, data, {allowedColumns: ['name', 'street']})
+ *       .insertIntoTableWithReference('venue_contact', 'venues_contacts', {idContact},
+ *         {from: 'venue', field: 'idVenue', to: 'idVenue'}, {allowedColumns: ['idContact']})
+ *       .insertIntoTableWithReferenceIf(isBilling, 'billing', 'venues_contacts_billing', {note},
+ *         {from: 'venue_contact', field: 'idVenueContact', to: 'idVenueContact'}, {allowedColumns: ['note']})
  *       .selectFrom('venue')
  *       .build();
  *   }
@@ -114,280 +95,6 @@ export abstract class EnhancedTableBase<T extends Record<string, {type: any}>> e
 	protected chainedInsert(): EnhancedChainedInsertBuilder {
 		return this.createChainedInsert();
 	}
-}
-
-/**
- * Enhanced ChainedInsertBuilder that works with the RelatedTablesRegistry
- */
-export class EnhancedChainedInsertBuilder extends ChainedInsertBuilder {
-	constructor(private registry: RelatedTablesRegistry) {
-		super();
-	}
-
-	// Override parent methods to return EnhancedChainedInsertBuilder type
-	/**
-	 * Add a base insert operation (typically the first in the chain)
-	 * Overrides parent to return correct type
-	 */
-	public insert<T extends Record<string, {type: any}>>(
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			onConflict?: boolean;
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.insert(cteName, table, data, options);
-		return this;
-	}
-
-	/**
-	 * Add an insert that references a field from a previous CTE
-	 * Overrides parent to return correct type
-	 */
-	public insertWithReference<T extends Record<string, {type: any}>>(
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			onConflict?: boolean;
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.insertWithReference(cteName, table, data, reference, options);
-		return this;
-	}
-
-	/**
-	 * Conditionally add an insert with reference
-	 * Overrides parent to return correct type
-	 */
-	public insertWithReferenceIf<T extends Record<string, {type: any}>>(
-		condition: boolean,
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			onConflict?: boolean;
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.insertWithReferenceIf(condition, cteName, table, data, reference, options);
-		return this;
-	}
-
-	/**
-	 * Set which CTE to select from in the final result
-	 * Overrides parent to return correct type
-	 */
-	public selectFrom(cteName: string, columns: string = '*'): EnhancedChainedInsertBuilder {
-		super.selectFrom(cteName, columns);
-		return this;
-	}
-
-	/**
-	 * Add an update operation to the chain
-	 * Overrides parent to return correct type
-	 */
-	public update<T extends Record<string, {type: any}>>(
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.update(cteName, table, data, where, options);
-		return this;
-	}
-
-	/**
-	 * Add an update that references a field from a previous CTE
-	 * Overrides parent to return correct type
-	 */
-	public updateWithReference<T extends Record<string, {type: any}>>(
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.updateWithReference(cteName, table, data, where, reference, options);
-		return this;
-	}
-
-	/**
-	 * Conditionally add an update operation
-	 * Overrides parent to return correct type
-	 */
-	public updateIf<T extends Record<string, {type: any}>>(
-		condition: boolean,
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.updateIf(condition, cteName, table, data, where, options);
-		return this;
-	}
-
-	/**
-	 * Conditionally add an update with reference
-	 * Overrides parent to return correct type
-	 */
-	public updateWithReferenceIf<T extends Record<string, {type: any}>>(
-		condition: boolean,
-		cteName: string,
-		table: DatabaseOperations<T>,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		super.updateWithReferenceIf(condition, cteName, table, data, where, reference, options);
-		return this;
-	}
-
-	/**
-	 * Insert using a registered related table name instead of DatabaseOperations instance
-	 */
-	public insertIntoTable<T extends Record<string, {type: any}>>(
-		cteName: string,
-		tableName: string,
-		data: Partial<SchemaToData<T>>,
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			onConflict?: boolean;
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		const table = this.registry.get<T>(tableName);
-		super.insert(cteName, table, data, options);
-		return this;
-	}
-
-	/**
-	 * Insert with reference using registered table name
-	 */
-	public insertIntoTableWithReference<T extends Record<string, {type: any}>>(
-		cteName: string,
-		tableName: string,
-		data: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			onConflict?: boolean;
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		const table = this.registry.get<T>(tableName);
-		super.insertWithReference(cteName, table, data, reference, options);
-		return this;
-	}
-
-	/**
-	 * Conditional insert with reference using registered table name
-	 */
-	public insertIntoTableWithReferenceIf<T extends Record<string, {type: any}>>(
-		condition: boolean,
-		cteName: string,
-		tableName: string,
-		data: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			onConflict?: boolean;
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		if (condition) {
-			return this.insertIntoTableWithReference(cteName, tableName, data, reference, options);
-		}
-		return this;
-	}
-
-	/**
-	 * Update a table using a registered table name
-	 */
-	public updateTable<T extends Record<string, {type: any}>>(
-		cteName: string,
-		tableName: string,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		const table = this.registry.get<T>(tableName);
-		super.update(cteName, table, data, where, options);
-		return this;
-	}
-
-	/**
-	 * Update a table with reference to a previous CTE using registered table name
-	 */
-	public updateTableWithReference<T extends Record<string, {type: any}>>(
-		cteName: string,
-		tableName: string,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		reference: {from: string; field: string; to: keyof T},
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		const table = this.registry.get<T>(tableName);
-		super.updateWithReference(cteName, table, data, where, reference, options);
-		return this;
-	}
-
-	/**
-	 * Conditionally update a table using registered table name
-	 */
-	public updateTableIf<T extends Record<string, {type: any}>>(
-		condition: boolean,
-		cteName: string,
-		tableName: string,
-		data: Partial<SchemaToData<T>>,
-		where: Partial<SchemaToData<T>>,
-		options?: {
-			returnField?: keyof T | (keyof T)[] | '*';
-			idUser?: string;
-		}
-	): EnhancedChainedInsertBuilder {
-		if (condition) {
-			return this.updateTable(cteName, tableName, data, where, options);
-		}
-		return this;
-	}
-}
-
-/**
- * Simple utility function for tables that don't want to extend EnhancedTableBase
- */
-export function createRelatedTablesHelper(): RelatedTablesRegistry {
-	return new RelatedTablesRegistry();
 }
 
 export default EnhancedTableBase;

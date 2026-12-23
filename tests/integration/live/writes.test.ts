@@ -11,8 +11,8 @@ import {
 	postTagsDdl,
 	visitsTable,
 	visitsDdl,
-	silenceLibraryLogs,
 	LiveSchema,
+	silenceLibraryLogs,
 } from './live-setup';
 
 const usersTableDefinition: TableDefinition<UsersSchema> = {
